@@ -39,30 +39,6 @@
 		   - text: CharSet
 
 
-## RepositoriesList
-
-アプリが起動した直後、及び {現在選択されているディレクトリ} が変更になった場合は RepositoriesList を更新する。
-
-RepositoriesList は java.util.ArrayList<RepositoryInfo> をメンバ変数に持つ。
-
-RepositoryInfo は以下のメンバ変数を持つ。
-  - boolean checked
-  - String directory
-
-{現在選択されているディレクトリ} に .git_repositories.lst ファイルが存在すれば、それを読み込む。
-  - .git_repositories.lst には、各行にディレクトリ名が記述されている。
-  - そのディレクトリ名を m_dir に入れ、m_bChecked が true の状態の RepositoriesInfo を作成する。
-  - その作成した RepositoriesInfo を RepositoliesList に add する。
-
-{現在選択されているディレクトリ} に .git_repositories.lst ファイルが存在しない場合。
-  - 「.」を m_dir とし、m_bChecked が true の状態の RepositoriesInfo を作成する。
-  - その作成した RepositoriesInfo を RepositoliesList に add する。
-
-
-
-RepositoriesList の内容が更新されたら、RepositoriesListTable の内容を更新する。
-
-
 
 ## StatusPane
 
