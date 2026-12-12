@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.slmails.jeisi.MainWindowController" styleClass="app-root">
+    <top>
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="toolbar">
+                <Button text="Change directory" onAction="#chooseDirectory" styleClass="secondary-button"/>
+                <Button text="Refresh all" onAction="#refreshRepositories" styleClass="secondary-button"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="commitButton" text="commit" onAction="#commit" styleClass="primary-button"/>
+            </HBox>
+    </top>
+    <center>
+        <SplitPane dividerPositions="0.34" styleClass="main-split">
+            <VBox styleClass="panel" spacing="12" minWidth="220">
+                <Label text="Repositories" styleClass="section-title"/>
+                <TableView fx:id="repositoryTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="checkColumn" text="Chk" prefWidth="58" minWidth="58" sortable="false"/>
+                        <TableColumn fx:id="repositoryColumn" text="Repository" prefWidth="220"/>
+                    </columns>
+                </TableView>
+            </VBox>
+            <TabPane styleClass="details-tabs" tabClosingPolicy="UNAVAILABLE">
+                <Tab text="Status"><VBox styleClass="tab-content"><Label text="Select a repository to view its status." styleClass="empty-state"/></VBox></Tab>
+                <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
+                <Tab text="Branch"><VBox styleClass="tab-content"><Label text="Branch details will appear here." styleClass="empty-state"/></VBox></Tab>
+                <Tab text="CharSet"><VBox styleClass="tab-content"><Label text="Character set details will appear here." styleClass="empty-state"/></VBox></Tab>
+            </TabPane>
+        </SplitPane>
+    </center>
+</BorderPane>

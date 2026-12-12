@@ -1,0 +1,62 @@
+# メインウィンドウ仕様
+
+## タイトルバー
+
+タイトルバーに表示される内容は「BerettaCommitTool: {現在選択されているディレクトリ}」とする。
+
+
+## 画面構成
+
+- BorderPane
+   - Top:
+      - HBox
+            - Button
+	        - text: Change directory
+	    - Button
+	        - text: Refresh all
+	    - Button
+	        - text: commit
+
+   - Center:
+      - SplitPane
+          - Node 1
+	     - Table
+	         - name: RepositoriesListTable
+	         - Column
+		    - column name: Chk
+		 - Column
+		    - column name: Repository
+          - Node 2
+	     - TabPane
+	        - Tab
+		   - text: Status
+		- Tab
+		   - text: Sync
+		- Tab
+		   - text: Branch
+		- Tab
+		   - text: CharSet
+
+
+## RepositoriesList
+
+アプリが起動した直後、及び {現在選択されているディレクトリ} が変更になった場合は RepositoriesList を更新する。
+
+RepositoriesList は java.util.ArrayList<RepositoryInfo> をメンバ変数に持つ。
+
+RepositoriesInfo は以下のメンバ変数を持つ。
+  - boolean m_bChecked
+  - java.nio.file.Path m_dir
+
+{現在選択されているディレクトリ} に .git_repositories.lst ファイルが存在すれば、それを読み込む。
+  - .git_repositories.lst には、各行にディレクトリ名が記述されている。
+  - そのディレクトリ名を m_dir に入れ、m_bChecked が true の状態の RepositoriesInfo を作成する。
+  - その作成した RepositoriesInfo を RepositoliesList に add する。
+
+{現在選択されているディレクトリ} に .git_repositories.lst ファイルが存在しない場合。
+  - 「.」を m_dir とし、m_bChecked が true の状態の RepositoriesInfo を作成する。
+  - その作成した RepositoriesInfo を RepositoliesList に add する。
+
+
+
+RepositoriesList の内容が更新されたら、RepositoriesListTable の内容を更新する。
