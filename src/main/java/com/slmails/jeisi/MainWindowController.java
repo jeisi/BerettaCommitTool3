@@ -27,11 +27,14 @@ public class MainWindowController {
     @FXML private TableColumn<RepositoryInfo, String> repositoryColumn;
     @FXML private Button commitButton;
 
-    private Path selectedDirectory = Path.of(System.getProperty("user.home"));
+    private Path selectedDirectory;
+    private AppConfig.Settings settings;
     private final ArrayList<RepositoryInfo> RepositoriesList = new ArrayList<>();
 
     @FXML
     private void initialize() {
+        settings = AppConfig.loadSettings();
+        selectedDirectory = settings.currentDirectory();
         checkColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isChecked()));
         checkColumn.setCellFactory(column -> new TableCell<>() {
             private final CheckBox checkBox = new CheckBox();
@@ -54,6 +57,14 @@ public class MainWindowController {
         repositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getDirectory().toString()));
         RepositoriesListTable.setPlaceholder(new Label("No repositories found"));
         refreshRepositories();
+    }
+
+    Path getSelectedDirectory() {
+        return selectedDirectory;
+    }
+
+    AppConfig.Settings getSettings() {
+        return settings;
     }
 
     @FXML
