@@ -1,30 +1,29 @@
 package com.slmails.jeisi;
 
-import java.nio.file.Path;
 import java.util.Objects;
 
 public class RepositoryInfo {
-    private boolean m_bChecked;
-    private Path m_dir;
+    private boolean checked;
+    private String directory;
 
-    public RepositoryInfo(boolean checked, Path directory) {
-        this.m_bChecked = checked;
-        this.m_dir = Objects.requireNonNull(directory, "directory");
+    public RepositoryInfo(boolean checked, String directory) {
+        this.checked = checked;
+        this.directory = Objects.requireNonNull(directory, "directory");
     }
 
     public boolean isChecked() {
-        return m_bChecked;
+        return checked;
     }
 
     public void setChecked(boolean checked) {
-        this.m_bChecked = checked;
+        this.checked = checked;
     }
 
-    public Path getDirectory() {
-        return m_dir;
+    public String getDirectory() {
+        return directory;
     }
 
-    public void setDirectory(Path directory) {
-        this.m_dir = Objects.requireNonNull(directory, "directory");
+    public void setDirectory(String directory) {
+        this.directory = Objects.requireNonNull(directory, "directory");
     }
 }

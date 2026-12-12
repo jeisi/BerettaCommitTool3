@@ -21,7 +21,7 @@
       - SplitPane
           - Node 1
 	     - Table
-	         - name: RepositoriesListTable
+	         - id: RepositoriesListTable
 	         - Column
 		    - column name: Chk
 		 - Column
@@ -30,6 +30,7 @@
 	     - TabPane
 	        - Tab
 		   - text: Status
+		   - id: StatusPane
 		- Tab
 		   - text: Sync
 		- Tab
@@ -44,9 +45,9 @@
 
 RepositoriesList は java.util.ArrayList<RepositoryInfo> をメンバ変数に持つ。
 
-RepositoriesInfo は以下のメンバ変数を持つ。
-  - boolean m_bChecked
-  - java.nio.file.Path m_dir
+RepositoryInfo は以下のメンバ変数を持つ。
+  - boolean checked
+  - String directory
 
 {現在選択されているディレクトリ} に .git_repositories.lst ファイルが存在すれば、それを読み込む。
   - .git_repositories.lst には、各行にディレクトリ名が記述されている。
@@ -61,6 +62,11 @@ RepositoriesInfo は以下のメンバ変数を持つ。
 
 RepositoriesList の内容が更新されたら、RepositoriesListTable の内容を更新する。
 
+
+
+## StatusPane
+
+StatusPane の仕様は specification/statuspane.md に記述。
 
 
 ## 設定ファイル
@@ -79,4 +85,6 @@ RepositoriesList の内容が更新されたら、RepositoriesListTable の内�
   - {現在選択されているディレクトリ}
       - 読み込む時に {現在選択されているディレクトリ} の値がなければ、{現在選択されているディレクトリ} にはホームディレクトリを割り当てる。
   - ウィンドウの位置・サイズ
-  
+  - StatusTable の各列のサイズ
+     - 配列形式で記録。
+     

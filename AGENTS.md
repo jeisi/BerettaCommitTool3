@@ -21,3 +21,6 @@ App.java はメインウインドウを立ち上げる
 
 仕様は specification/mainwindow.md に記述。
 
+### Git Thread
+
+仕様は specification/gitthread.md に記述。

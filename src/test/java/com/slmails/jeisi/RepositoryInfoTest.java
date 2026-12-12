@@ -9,10 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class RepositoryInfoTest {
     @Test
     void storesCheckedStateAndDirectory() {
-        RepositoryInfo info = new RepositoryInfo(true, Path.of("sample-repository"));
+        RepositoryInfo info = new RepositoryInfo(true, "sample-repository");
 
         assertTrue(info.isChecked());
-        assertEquals(Path.of("sample-repository"), info.getDirectory());
+        assertEquals("sample-repository", info.getDirectory());
 
         info.setChecked(false);
         assertFalse(info.isChecked());

@@ -25,9 +25,11 @@ public class App extends Application {
             stage.setWidth(settings.windowWidth());
             stage.setHeight(settings.windowHeight());
         }
+        controller.applyStatusColumnWidths(settings.statusColumnWidths());
         stage.setOnCloseRequest(event -> {
             try {
-                AppConfig.saveSettings(controller.getSelectedDirectory(), stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+                AppConfig.saveSettings(controller.getSelectedDirectory(), stage.getX(), stage.getY(),
+                        stage.getWidth(), stage.getHeight(), controller.getStatusColumnWidths());
             } catch (IOException exception) {
                 javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
                 alert.setTitle("Unable to save settings");

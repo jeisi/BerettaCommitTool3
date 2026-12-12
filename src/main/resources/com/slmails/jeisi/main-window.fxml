@@ -21,8 +21,19 @@
                     </columns>
                 </TableView>
             </VBox>
-            <TabPane styleClass="details-tabs" tabClosingPolicy="UNAVAILABLE">
-                <Tab text="Status"><VBox styleClass="tab-content"><Label text="Select a repository to view its status." styleClass="empty-state"/></VBox></Tab>
+            <TabPane fx:id="detailsTabPane" styleClass="details-tabs" tabClosingPolicy="UNAVAILABLE">
+                <Tab fx:id="StatusPane" text="Status">
+                    <VBox styleClass="tab-content" spacing="10">
+                        <TableView fx:id="StatusTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="statusXColumn" text="X" prefWidth="16" minWidth="16"/>
+                                <TableColumn fx:id="statusYColumn" text="Y" prefWidth="16" minWidth="16"/>
+                                <TableColumn fx:id="statusFileColumn" text="File" prefWidth="60" minWidth="60"/>
+                                <TableColumn fx:id="statusRepositoryColumn" text="Repository" prefWidth="48" minWidth="48"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
                 <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
                 <Tab text="Branch"><VBox styleClass="tab-content"><Label text="Branch details will appear here." styleClass="empty-state"/></VBox></Tab>
                 <Tab text="CharSet"><VBox styleClass="tab-content"><Label text="Character set details will appear here." styleClass="empty-state"/></VBox></Tab>

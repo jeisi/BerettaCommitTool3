@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 
@@ -43,7 +45,8 @@ final class AppConfig {
                 Double y = number(settings.get("windowY"));
                 Double width = number(settings.get("windowWidth"));
                 Double height = number(settings.get("windowHeight"));
-                return new Settings(directory, x, y, width, height);
+                List<Double> statusColumnWidths = numberList(settings.get("statusColumnWidths"));
+                return new Settings(directory, x, y, width, height, statusColumnWidths);
             }
         } catch (IOException | RuntimeException ignored) {
             // Use the home directory when the configuration is unreadable or invalid.
@@ -55,7 +58,23 @@ final class AppConfig {
         return value instanceof Number number ? number.doubleValue() : null;
     }
 
-    static void saveSettings(Path directory, double x, double y, double width, double height) throws IOException {
+    private static List<Double> numberList(Object value) {
+        if (!(value instanceof List<?> values)) {
+            return List.of();
+        }
+        List<Double> result = new ArrayList<>(values.size());
+        for (Object item : values) {
+            Double number = number(item);
+            if (number == null) {
+                return List.of();
+            }
+            result.add(number);
+        }
+        return List.copyOf(result);
+    }
+
+    static void saveSettings(Path directory, double x, double y, double width, double height,
+                             List<Double> statusColumnWidths) throws IOException {
         Files.createDirectories(CONFIG_FILE.getParent());
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
@@ -67,14 +86,16 @@ final class AppConfig {
         settings.put("windowY", y);
         settings.put("windowWidth", width);
         settings.put("windowHeight", height);
+        settings.put("statusColumnWidths", statusColumnWidths);
         try (var writer = Files.newBufferedWriter(CONFIG_FILE, StandardCharsets.UTF_8)) {
             yaml.dump(settings, writer);
         }
     }
 
-    record Settings(Path currentDirectory, Double windowX, Double windowY, Double windowWidth, Double windowHeight) {
+    record Settings(Path currentDirectory, Double windowX, Double windowY, Double windowWidth, Double windowHeight,
+                    List<Double> statusColumnWidths) {
         static Settings defaults() {
-            return new Settings(HOME_DIRECTORY, null, null, null, null);
+            return new Settings(HOME_DIRECTORY, null, null, null, null, List.of());
         }
 
         boolean hasWindowBounds() {
