@@ -60,3 +60,17 @@ RepositoriesInfo は以下のメンバ変数を持つ。
 
 
 RepositoriesList の内容が更新されたら、RepositoriesListTable の内容を更新する。
+
+
+
+## 設定ファイル
+
+設定ファイルは以下のファイル。
+  - unix 系 (ubuntu や Mac 等) では ~/.config/BerettaCommitTool3/config.txt
+  - Windows では、~/AppData/BerettaCommitTool3/config.txt
+
+メインウィンドウが開く時に設定ファイルは読み込まれる。
+
+メインウィンドウが閉じる時に設定ファイルは書き込まれる。
+
+{現在選択されているディレクトリ} は設定ファイルに記録される。

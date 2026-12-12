@@ -14,7 +14,7 @@
         <SplitPane dividerPositions="0.34" styleClass="main-split">
             <VBox styleClass="panel" spacing="12" minWidth="220">
                 <Label text="Repositories" styleClass="section-title"/>
-                <TableView fx:id="repositoryTable" VBox.vgrow="ALWAYS">
+                <TableView fx:id="RepositoriesListTable" VBox.vgrow="ALWAYS">
                     <columns>
                         <TableColumn fx:id="checkColumn" text="Chk" prefWidth="58" minWidth="58" sortable="false"/>
                         <TableColumn fx:id="repositoryColumn" text="Repository" prefWidth="220"/>
