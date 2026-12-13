@@ -49,7 +49,7 @@ public class MainWindowController {
     private Path selectedDirectory;
     private AppConfig.Settings settings;
     private final AppConfig appConfig;
-    private final ArrayList<RepositoryInfo> RepositoriesList = new ArrayList<>();
+    private final ArrayList<RepositoryInfo> repositoriesList = new ArrayList<>();
     private final HashMap<String, ArrayList<StatusInfo>> statusInfoMap = new HashMap<>();
     private final Set<String> runningRepositories = new HashSet<>();
     private final Set<String> runningBranchRepositories = new HashSet<>();
@@ -79,7 +79,10 @@ public class MainWindowController {
             {
                 checkBox.setOnAction(event -> {
                     RepositoryInfo item = getTableRow() == null ? null : getTableRow().getItem();
-                    if (item != null) item.setChecked(checkBox.isSelected());
+                    if (item != null) {
+                        item.setChecked(checkBox.isSelected());
+                        showCheckedStatuses();
+                    }
                 });
                 setStyle("-fx-alignment: CENTER;");
             }
@@ -108,9 +111,6 @@ public class MainWindowController {
             }
         });
         RepositoriesListTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-        RepositoriesListTable.getSelectionModel().getSelectedItems().addListener(
-                (javafx.collections.ListChangeListener<RepositoryInfo>) change -> showSelectedStatuses());
-
         statusXColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(cell.getValue().getX())));
         statusYColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(cell.getValue().getY())));
         statusFileColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getFile()));
@@ -197,7 +197,7 @@ public class MainWindowController {
 
     @FXML
     private void refreshRepositories() {
-        RepositoriesList.clear();
+        repositoriesList.clear();
         statusInfoMap.clear();
         runningRepositories.clear();
         statusInfoLoaded = false;
@@ -211,13 +211,13 @@ public class MainWindowController {
             if (Files.exists(repositoryListFile)) {
                 for (String directoryName : Files.readAllLines(repositoryListFile)) {
                     if (!directoryName.isBlank()) {
-                        RepositoriesList.add(new RepositoryInfo(true, directoryName.trim()));
+                        repositoriesList.add(new RepositoryInfo(true, directoryName.trim()));
                     }
                 }
             } else {
-                RepositoriesList.add(new RepositoryInfo(true, "."));
+                repositoriesList.add(new RepositoryInfo(true, "."));
             }
-            RepositoriesListTable.setItems(FXCollections.observableArrayList(RepositoriesList));
+            RepositoriesListTable.setItems(FXCollections.observableArrayList(repositoriesList));
             rebuildBranchColumns();
             BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
             if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
@@ -236,7 +236,7 @@ public class MainWindowController {
         branchInfoLoaded = true;
         long generation = branchGeneration;
         branchInfoList.clear();
-        for (RepositoryInfo repository : RepositoriesList) {
+        for (RepositoryInfo repository : repositoriesList) {
             String repositoryName = repository.getDirectory();
             Path directory = selectedDirectory.resolve(repositoryName).normalize();
             runningBranchRepositories.add(repositoryName);
@@ -302,7 +302,7 @@ public class MainWindowController {
         statusInfoMap.clear();
         runningRepositories.clear();
 
-        for (RepositoryInfo repository : RepositoriesList) {
+        for (RepositoryInfo repository : repositoriesList) {
             String repositoryName = repository.getDirectory();
             Path directory = selectedDirectory.resolve(repositoryName).normalize();
             runningRepositories.add(repositoryName);
@@ -327,15 +327,16 @@ public class MainWindowController {
                         } else {
                             showMessage("Git status failed", repositoryName + ":\n" + error.getMessage());
                         }
-                        showSelectedStatuses();
+                        showCheckedStatuses();
                     }));
         }
-        showSelectedStatuses();
+        showCheckedStatuses();
     }
 
-    private void showSelectedStatuses() {
+    private void showCheckedStatuses() {
         ArrayList<StatusInfo> selectedStatuses = new ArrayList<>();
-        for (RepositoryInfo repository : RepositoriesListTable.getSelectionModel().getSelectedItems()) {
+        for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked()) continue;
             ArrayList<StatusInfo> infos = statusInfoMap.get(repository.getDirectory());
             if (infos != null) selectedStatuses.addAll(infos);
         }
@@ -344,7 +345,7 @@ public class MainWindowController {
 
     @FXML
     private void commit() {
-        long selected = RepositoriesList.stream().filter(RepositoryInfo::isChecked).count();
+        long selected = repositoriesList.stream().filter(RepositoryInfo::isChecked).count();
         showMessage("Commit", selected == 0
                 ? "Select one or more repositories first."
                 : selected + " repository/repositories selected. Commit integration is ready to be added.");
