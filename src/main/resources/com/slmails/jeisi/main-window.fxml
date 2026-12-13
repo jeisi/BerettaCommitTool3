@@ -26,16 +26,25 @@
                     <VBox styleClass="tab-content" spacing="10">
                         <TableView fx:id="StatusTable" VBox.vgrow="ALWAYS">
                             <columns>
-                                <TableColumn fx:id="statusXColumn" text="X" prefWidth="16" minWidth="16"/>
-                                <TableColumn fx:id="statusYColumn" text="Y" prefWidth="16" minWidth="16"/>
-                                <TableColumn fx:id="statusFileColumn" text="File" prefWidth="60" minWidth="60"/>
-                                <TableColumn fx:id="statusRepositoryColumn" text="Repository" prefWidth="48" minWidth="48"/>
+                                <TableColumn fx:id="statusXColumn" text="X" prefWidth="24" minWidth="24"/>
+                                <TableColumn fx:id="statusYColumn" text="Y" prefWidth="24" minWidth="24"/>
+                                <TableColumn fx:id="statusFileColumn" text="File" prefWidth="120" minWidth="120"/>
+                                <TableColumn fx:id="statusRepositoryColumn" text="Repository" prefWidth="60" minWidth="60"/>
                             </columns>
                         </TableView>
                     </VBox>
                 </Tab>
                 <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
-                <Tab text="Branch"><VBox styleClass="tab-content"><Label text="Branch details will appear here." styleClass="empty-state"/></VBox></Tab>
+                <Tab fx:id="BranchPane" text="Branch">
+                    <VBox styleClass="tab-content" spacing="10">
+                        <TableView fx:id="BranchTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="branchRepositoryColumn" text="Repository" prefWidth="120"/>
+                                <TableColumn fx:id="currentBranchColumn" text="Current Branch" prefWidth="120"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
                 <Tab text="CharSet"><VBox styleClass="tab-content"><Label text="Character set details will appear here." styleClass="empty-state"/></VBox></Tab>
             </TabPane>
         </SplitPane>

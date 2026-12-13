@@ -41,15 +41,23 @@ public class MainWindowController {
     @FXML private TableColumn<StatusInfo, String> statusYColumn;
     @FXML private TableColumn<StatusInfo, String> statusFileColumn;
     @FXML private TableColumn<StatusInfo, String> statusRepositoryColumn;
+    @FXML private Tab BranchPane;
+    @FXML private TableView<BranchInfo> BranchTable;
+    @FXML private TableColumn<BranchInfo, String> branchRepositoryColumn;
+    @FXML private TableColumn<BranchInfo, String> currentBranchColumn;
 
     private Path selectedDirectory;
     private AppConfig.Settings settings;
     private final ArrayList<RepositoryInfo> RepositoriesList = new ArrayList<>();
     private final HashMap<String, ArrayList<StatusInfo>> statusInfoMap = new HashMap<>();
     private final Set<String> runningRepositories = new HashSet<>();
+    private final Set<String> runningBranchRepositories = new HashSet<>();
+    private final ArrayList<BranchInfo> branchInfoList = new ArrayList<>();
     private final GitThread gitThread = new GitThread();
     private boolean statusInfoLoaded;
     private long statusGeneration;
+    private boolean branchInfoLoaded;
+    private long branchGeneration;
 
     @FXML
     private void initialize() {
@@ -100,9 +108,24 @@ public class MainWindowController {
         statusRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
         StatusTable.setPlaceholder(new Label("Select a repository to view its status"));
 
+        branchRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
+        branchRepositoryColumn.setCellFactory(column -> new TableCell<>() {
+            @Override protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty ? null : value);
+                setStyle(!empty && value != null && runningBranchRepositories.contains(value)
+                        ? "-fx-text-fill: #d9a400;" : "-fx-text-fill: black;");
+            }
+        });
+        currentBranchColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getCurrentBranch()));
+        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+        BranchTable.setPlaceholder(new Label("Branch information will appear here"));
+
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             if (newTab == StatusPane) {
                 loadStatusesIfNeeded();
+            } else if (newTab == BranchPane) {
+                loadBranchesIfNeeded();
             }
         });
         refreshRepositories();
@@ -161,6 +184,10 @@ public class MainWindowController {
         statusInfoMap.clear();
         runningRepositories.clear();
         statusInfoLoaded = false;
+        branchInfoLoaded = false;
+        branchInfoList.clear();
+        runningBranchRepositories.clear();
+        branchGeneration++;
         statusGeneration++;
         Path repositoryListFile = selectedDirectory.resolve(".git_repositories.lst");
         try {
@@ -174,13 +201,81 @@ public class MainWindowController {
                 RepositoriesList.add(new RepositoryInfo(true, "."));
             }
             RepositoriesListTable.setItems(FXCollections.observableArrayList(RepositoriesList));
+            rebuildBranchColumns();
+            BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
             if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
                 loadStatusesIfNeeded();
+            } else if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
+                loadBranchesIfNeeded();
             }
         } catch (Exception exception) {
             RepositoriesListTable.setItems(FXCollections.observableArrayList());
             showMessage("Unable to read repositories", exception.getMessage());
         }
+    }
+
+    private void loadBranchesIfNeeded() {
+        if (branchInfoLoaded) return;
+        branchInfoLoaded = true;
+        long generation = branchGeneration;
+        branchInfoList.clear();
+        for (RepositoryInfo repository : RepositoriesList) {
+            String repositoryName = repository.getDirectory();
+            Path directory = selectedDirectory.resolve(repositoryName).normalize();
+            runningBranchRepositories.add(repositoryName);
+            BranchTable.refresh();
+            gitThread.execute(directory, List.of("git", "branch", "-a"))
+                    .whenComplete((result, error) -> Platform.runLater(() -> {
+                        if (generation != branchGeneration) return;
+                        runningBranchRepositories.remove(repositoryName);
+                        if (error == null && result.exitCode() == 0) {
+                            BranchInfo info = new BranchInfo(repositoryName);
+                            for (String line : result.output().split("\\R")) {
+                                if (line.matches("  .* -> .*")) continue;
+                                if (line.startsWith("* ")) {
+                                    info.setCurrentBranch(line.substring(2));
+                                } else if (line.startsWith("  remotes/")) {
+                                    info.getRemoteBranchList().add(line.substring(2));
+                                } else if (line.startsWith("  ")) {
+                                    info.getOtherBranchList().add(line.substring(2));
+                                }
+                            }
+                            branchInfoList.add(info);
+                            rebuildBranchColumns();
+                        } else {
+                            showMessage("Git branch failed", repositoryName + ":\n" +
+                                    (error == null ? result.output() : error.getMessage()));
+                        }
+                        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+                        BranchTable.refresh();
+                    }));
+        }
+        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+    }
+
+    private void rebuildBranchColumns() {
+        if (BranchTable == null) return;
+        while (BranchTable.getColumns().size() > 2) BranchTable.getColumns().remove(2);
+        java.util.TreeSet<String> localBranches = new java.util.TreeSet<>();
+        java.util.TreeSet<String> remoteBranches = new java.util.TreeSet<>();
+        for (BranchInfo info : branchInfoList) {
+            localBranches.addAll(info.getOtherBranchList());
+            remoteBranches.addAll(info.getRemoteBranchList());
+        }
+        for (String branch : localBranches) addBranchColumn(branch);
+        for (String branch : remoteBranches) addBranchColumn(branch);
+    }
+
+    private void addBranchColumn(String branch) {
+        TableColumn<BranchInfo, String> column = new TableColumn<>("Branch");
+        column.setPrefWidth(120);
+        column.setUserData(branch);
+        column.setCellValueFactory(cell -> {
+            BranchInfo info = cell.getValue();
+            boolean present = info.getOtherBranchList().contains(branch) || info.getRemoteBranchList().contains(branch);
+            return new ReadOnlyStringWrapper(present ? branch : "");
+        });
+        BranchTable.getColumns().add(column);
     }
 
     private void loadStatusesIfNeeded() {

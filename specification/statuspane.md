@@ -1,37 +1,12 @@
-# StatusPane
+# Status タブ
 
-Status Tab は Table を持つ。
-  - id: StatusTable
+- Status タブ内に id `StatusTable` の TableView を置く。列は `X`、`Y`、`File`、`Repository`。初期幅は順に 24、24、120、60。
+- `StatusInfo` は `char X`、`char Y`、`String file`、`String repository` を持つ。
+- コントローラーは `HashMap<String, ArrayList<StatusInfo>> statusInfoMap` を保持する。キーは `RepositoryInfo.directory`。
+- Status タブが選択された時、まだ Status 情報を取得していなければ各リポジトリで `git status -s` を Git Thread に依頼する。
+- 実行中は該当する Repository 列の文字色を黄色にし、完了時に黒へ戻す。
+- `git status -s` の各出力行について、1文字目を X、2文字目を Y、4文字目以降を file、リポジトリの directory を repository にする。
+- 左の選択行に対応する StatusInfo を StatusTable に表示する。複数行が選択されている場合は、各リポジトリの内容を統合して表示する。
+- リポジトリ一覧を更新した場合は Status キャッシュを無効化し、次に Status が選択された際に再取得する。
 
-Table は 4 列持つ。
-  - Column
-     - column name: X
-     - default width: 16
-  - Column
-     - column name: Y
-     - default width: 16
-  - Column
-     - column name: File
-     - default width: 60
-  - Column
-     - column name: Repository
-     - default width: 48
-
-StatusInfo は以下のメンバ変数を持つ。
-  - char X
-  - char Y
-  - String file
-  - String repository
-
-HashMap<String, ArrayList<StatusInfo>> statusInfoMap をメンバ変数として持つ。
-  - HashMap のキーの String は、RepositoriesInfo.directory の値
-
-Status Tab が active になった時に、statusInfoList が null の場合は、以下を実行。
-  - RepositoriesListTable の repositoryColumn の文字を、表示するテキストを RepositoriesInfo.directory にして、色を黄色にする
-  - RepositoriesList の各 item に対して、Git Thread で `git status -s` を実行。
-  - Git Thread の実行が完了したら、その Git Thread のディレクトリに対応する行の RepositoriesListTable の repositoryColumn の文字を黒色に戻す。
-  - `git status -s` の実行結果から、各行の 1 文字目を X に、2 文字目を Y に、4 文字目以降を file に、RepositoriesInfo.directory の値を repository として StatusInfo を生成。
-  - その statusInfo を RepositoriesInfo.directory の値をキーとする ArrayList<StatusInfo> に add する。
-  - RepositoriesListTable で選択されている行の directory に対応する ArrayList<StatusInfo> の内容を StatusTable に表示する。
-  - RepositoriesListTable で複数行が選択されている場合は、それらの directory に対応する ArrayList<StatusInfo> の内容を統合して StatusTable に表示する。
-
+- Status タブが active の時に、`Refresh all` ボタンが押されたら、statusInfoMap の内容をクリアし、Status タブが新規に active になった場合と同様に、更新を行う。

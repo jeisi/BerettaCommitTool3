@@ -44,6 +44,11 @@
 
 StatusPane の仕様は specification/statuspane.md に記述。
 
+## BranchPane
+
+BranchPane の仕様は specification/branchpane.md に記述。
+
+
 
 ## 設定ファイル
 
