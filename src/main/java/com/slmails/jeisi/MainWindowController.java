@@ -48,6 +48,7 @@ public class MainWindowController {
 
     private Path selectedDirectory;
     private AppConfig.Settings settings;
+    private final AppConfig appConfig;
     private final ArrayList<RepositoryInfo> RepositoriesList = new ArrayList<>();
     private final HashMap<String, ArrayList<StatusInfo>> statusInfoMap = new HashMap<>();
     private final Set<String> runningRepositories = new HashSet<>();
@@ -59,9 +60,17 @@ public class MainWindowController {
     private boolean branchInfoLoaded;
     private long branchGeneration;
 
+    public MainWindowController() {
+        this(new AppConfig());
+    }
+
+    MainWindowController(AppConfig appConfig) {
+        this.appConfig = appConfig;
+    }
+
     @FXML
     private void initialize() {
-        settings = AppConfig.loadSettings();
+        settings = appConfig.load();
         selectedDirectory = settings.currentDirectory();
 
         checkColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isChecked()));
@@ -140,6 +149,14 @@ public class MainWindowController {
 
     AppConfig.Settings getSettings() {
         return settings;
+    }
+
+    TableView<RepositoryInfo> getRepositoriesListTable() {
+        return RepositoriesListTable;
+    }
+
+    TableView<StatusInfo> getStatusTable() {
+        return StatusTable;
     }
 
     List<Double> getStatusColumnWidths() {

@@ -1,25 +1,39 @@
 package com.slmails.jeisi;
 
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.testfx.util.WaitForAsyncUtils;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.matcher.control.LabeledMatchers.hasText;
 
 @ExtendWith(ApplicationExtension.class)
 class MainWindowTest {
+    private MainWindowController controller;
+
     @Start
     void start(Stage stage) throws IOException {
-        FXMLLoader loader = new FXMLLoader(App.class.getResource("/com/slmails/jeisi/main-window.fxml"));
-        stage.setScene(new Scene(loader.load(), 1000, 650));
-        stage.show();
+        Path configFile = Path.of("src/test/sandbox/test-01/.config/BerettaCommitTool3/config.txt")
+                .toAbsolutePath().normalize();
+        assertTrue(Files.isRegularFile(configFile),
+                "Run src/test/sandbox/build-test-01.sh before this test; expected " + configFile);
+
+        App app = new App();
+        app.start(stage, new AppConfig(configFile));
+        controller = app.getController();
+        //controller.getRepositoriesListTable().getSelectionModel().selectAll();
     }
 
     @Test
@@ -31,5 +45,20 @@ class MainWindowTest {
         verifyThat("Sync", hasText("Sync"));
         verifyThat("Branch", hasText("Branch"));
         verifyThat("CharSet", hasText("CharSet"));
+    }
+
+    @Test
+    void showsExpectedUntrackedFilesFromSandboxConfig() throws Exception {
+	//        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
+	//                () -> controller.getStatusTable().getItems().size() == 3);
+
+        Set<String> actual = controller.getStatusTable().getItems().stream()
+                .map(info -> info.getRepository() + ":" + info.getX() + info.getY() + ":" + info.getFile())
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(
+                "common/all:??:c.txt",
+                "common/ue4:??:d.txt",
+                "common/ue4:??:e.txt"
+        ), actual);
     }
 }

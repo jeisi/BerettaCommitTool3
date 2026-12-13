@@ -17,19 +17,28 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 final class AppConfig {
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
-    private static final Path CONFIG_FILE = configFilePath();
+    private final Path configFile;
 
-    private AppConfig() {
+    AppConfig() {
+        this(configFilePath());
+    }
+
+    AppConfig(Path configFile) {
+        this.configFile = configFile.toAbsolutePath().normalize();
     }
 
     static Settings loadSettings() {
-        if (!Files.isRegularFile(CONFIG_FILE)) {
+        return new AppConfig().load();
+    }
+
+    Settings load() {
+        if (!Files.isRegularFile(configFile)) {
             return Settings.defaults();
         }
 
         try {
             Object data;
-            try (var reader = Files.newBufferedReader(CONFIG_FILE, StandardCharsets.UTF_8)) {
+            try (var reader = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
                 data = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
             }
             if (data instanceof Map<?, ?> settings) {
@@ -75,7 +84,12 @@ final class AppConfig {
 
     static void saveSettings(Path directory, double x, double y, double width, double height,
                              List<Double> statusColumnWidths) throws IOException {
-        Files.createDirectories(CONFIG_FILE.getParent());
+        new AppConfig().save(directory, x, y, width, height, statusColumnWidths);
+    }
+
+    void save(Path directory, double x, double y, double width, double height,
+              List<Double> statusColumnWidths) throws IOException {
+        Files.createDirectories(configFile.getParent());
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         options.setPrettyFlow(true);
@@ -87,7 +101,7 @@ final class AppConfig {
         settings.put("windowWidth", width);
         settings.put("windowHeight", height);
         settings.put("statusColumnWidths", statusColumnWidths);
-        try (var writer = Files.newBufferedWriter(CONFIG_FILE, StandardCharsets.UTF_8)) {
+        try (var writer = Files.newBufferedWriter(configFile, StandardCharsets.UTF_8)) {
             yaml.dump(settings, writer);
         }
     }
