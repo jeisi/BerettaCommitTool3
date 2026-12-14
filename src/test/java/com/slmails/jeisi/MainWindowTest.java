@@ -1,7 +1,10 @@
 package com.slmails.jeisi;
 
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.TableRow;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
+import org.testfx.api.FxRobot;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +19,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.testfx.util.WaitForAsyncUtils.waitFor;
 import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.matcher.control.LabeledMatchers.hasText;
 
@@ -48,20 +52,36 @@ class MainWindowTest {
     }
 
     @Test
-    void showsExpectedUntrackedFilesFromSandboxConfig() throws Exception {
-	// -------------------------------------------------------------------
-	// ウィンドウが開いた段階では、全リポジトリの StatusInfo の情報が表示されている。
-	// -------------------------------------------------------------------
-        Set<String> actual = controller.getStatusTable().getItems().stream()
-                .map(info -> info.getRepository() + ":" + info.getX() + info.getY() + ":" + info.getFile())
-                .collect(Collectors.toSet());
+    void showsExpectedUntrackedFilesFromSandboxConfig(FxRobot robot) throws Exception {
+	// --------------------------------------------------------------------------
+	// アプリを開いたときは全てのリポジトリにチェックがついている
+	// --------------------------------------------------------------------------
+        waitFor(10, TimeUnit.SECONDS, () -> controller.getStatusTable().getItems().size() == 3);
+        Set<String> actual = statusRows();
         assertEquals(Set.of(
                 "common/all:??:c.txt",
                 "common/ue4:??:d.txt",
                 "common/ue4:??:e.txt"
         ), actual);
 
+	// --------------------------------------------------------------------------
+	// "common/ue4" のチェックを外すと、StatusTable に表示されるのは common/all の情報のみとなる
+	// --------------------------------------------------------------------------
+        TableRow<?> ue4Row = robot.lookup(".table-row-cell").queryAllAs(TableRow.class).stream()
+                .filter(row -> row.getItem() instanceof RepositoryInfo repository
+                        && repository.getDirectory().equals("common/ue4"))
+                .findFirst()
+                .orElseThrow();
+        CheckBox checkBox = robot.from(ue4Row).lookup(".check-box").query();
+        robot.clickOn(checkBox);
 
-	
+        waitFor(10, TimeUnit.SECONDS, () -> statusRows().equals(Set.of("common/all:??:c.txt")));
+        assertEquals(Set.of("common/all:??:c.txt"), statusRows());
+    }
+
+    private Set<String> statusRows() {
+        return controller.getStatusTable().getItems().stream()
+                .map(info -> info.getRepository() + ":" + info.getX() + info.getY() + ":" + info.getFile())
+                .collect(Collectors.toSet());
     }
 }
