@@ -49,9 +49,9 @@ class MainWindowTest {
 
     @Test
     void showsExpectedUntrackedFilesFromSandboxConfig() throws Exception {
-	//        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
-	//                () -> controller.getStatusTable().getItems().size() == 3);
-
+	// -------------------------------------------------------------------
+	// ウィンドウが開いた段階では、全リポジトリの StatusInfo の情報が表示されている。
+	// -------------------------------------------------------------------
         Set<String> actual = controller.getStatusTable().getItems().stream()
                 .map(info -> info.getRepository() + ":" + info.getX() + info.getY() + ":" + info.getFile())
                 .collect(Collectors.toSet());
@@ -60,5 +60,8 @@ class MainWindowTest {
                 "common/ue4:??:d.txt",
                 "common/ue4:??:e.txt"
         ), actual);
+
+
+	
     }
 }

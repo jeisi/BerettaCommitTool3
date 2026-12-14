@@ -1,22 +1,25 @@
 package com.slmails.jeisi;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 public class RepositoryInfo {
-    private boolean checked;
+    private final Map<String, Boolean> checkedByTab = new HashMap<>();
+    private final boolean defaultChecked;
     private String directory;
 
     public RepositoryInfo(boolean checked, String directory) {
-        this.checked = checked;
+        this.defaultChecked = checked;
         this.directory = Objects.requireNonNull(directory, "directory");
     }
 
-    public boolean isChecked() {
-        return checked;
+    public boolean isChecked(String tab) {
+        return checkedByTab.getOrDefault(Objects.requireNonNull(tab, "tab"), defaultChecked);
     }
 
-    public void setChecked(boolean checked) {
-        this.checked = checked;
+    public void setChecked(String tab, boolean checked) {
+        checkedByTab.put(Objects.requireNonNull(tab, "tab"), checked);
     }
 
     public String getDirectory() {

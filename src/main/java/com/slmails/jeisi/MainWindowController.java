@@ -73,14 +73,14 @@ public class MainWindowController {
         settings = appConfig.load();
         selectedDirectory = settings.currentDirectory();
 
-        checkColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isChecked()));
+        checkColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isChecked(activeTabKey())));
         checkColumn.setCellFactory(column -> new TableCell<>() {
             private final CheckBox checkBox = new CheckBox();
             {
                 checkBox.setOnAction(event -> {
                     RepositoryInfo item = getTableRow() == null ? null : getTableRow().getItem();
                     if (item != null) {
-                        item.setChecked(checkBox.isSelected());
+                        item.setChecked(activeTabKey(), checkBox.isSelected());
                         showCheckedStatuses();
                     }
                 });
@@ -90,7 +90,7 @@ public class MainWindowController {
                 super.updateItem(value, empty);
                 RepositoryInfo item = empty || getTableRow() == null ? null : getTableRow().getItem();
                 checkBox.setDisable(item == null);
-                checkBox.setSelected(item != null && item.isChecked());
+                checkBox.setSelected(item != null && item.isChecked(activeTabKey()));
                 setGraphic(empty ? null : checkBox);
             }
         });
@@ -131,6 +131,8 @@ public class MainWindowController {
         BranchTable.setPlaceholder(new Label("Branch information will appear here"));
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
+            RepositoriesListTable.refresh();
+            showCheckedStatuses();
             if (newTab == StatusPane) {
                 loadStatusesIfNeeded();
             } else if (newTab == BranchPane) {
@@ -141,6 +143,11 @@ public class MainWindowController {
         if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
             loadStatusesIfNeeded();
         }
+    }
+
+    private String activeTabKey() {
+        Tab selectedTab = detailsTabPane.getSelectionModel().getSelectedItem();
+        return selectedTab == null ? "Status" : selectedTab.getText();
     }
 
     Path getSelectedDirectory() {
@@ -336,7 +343,7 @@ public class MainWindowController {
     private void showCheckedStatuses() {
         ArrayList<StatusInfo> selectedStatuses = new ArrayList<>();
         for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked()) continue;
+            if (!repository.isChecked("Status")) continue;
             ArrayList<StatusInfo> infos = statusInfoMap.get(repository.getDirectory());
             if (infos != null) selectedStatuses.addAll(infos);
         }
@@ -345,7 +352,7 @@ public class MainWindowController {
 
     @FXML
     private void commit() {
-        long selected = repositoriesList.stream().filter(RepositoryInfo::isChecked).count();
+        long selected = repositoriesList.stream().filter(repository -> repository.isChecked(activeTabKey())).count();
         showMessage("Commit", selected == 0
                 ? "Select one or more repositories first."
                 : selected + " repository/repositories selected. Commit integration is ready to be added.");
