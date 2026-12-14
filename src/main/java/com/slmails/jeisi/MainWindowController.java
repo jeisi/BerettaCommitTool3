@@ -80,8 +80,9 @@ public class MainWindowController {
                 checkBox.setOnAction(event -> {
                     RepositoryInfo item = getTableRow() == null ? null : getTableRow().getItem();
                     if (item != null) {
+                        Tab activeTab = detailsTabPane.getSelectionModel().getSelectedItem();
                         item.setChecked(activeTabKey(), checkBox.isSelected());
-                        showCheckedStatuses();
+                        refreshActiveTabView(activeTab);
                     }
                 });
                 setStyle("-fx-alignment: CENTER;");
@@ -132,7 +133,7 @@ public class MainWindowController {
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             RepositoriesListTable.refresh();
-            showCheckedStatuses();
+            refreshActiveTabView(newTab);
             if (newTab == StatusPane) {
                 loadStatusesIfNeeded();
             } else if (newTab == BranchPane) {
@@ -148,6 +149,14 @@ public class MainWindowController {
     private String activeTabKey() {
         Tab selectedTab = detailsTabPane.getSelectionModel().getSelectedItem();
         return selectedTab == null ? "Status" : selectedTab.getText();
+    }
+
+    private void refreshActiveTabView(Tab tab) {
+        if (tab == StatusPane) {
+            showCheckedStatuses();
+        } else if (tab == BranchPane) {
+            showCheckedBranches();
+        }
     }
 
     Path getSelectedDirectory() {
@@ -225,8 +234,7 @@ public class MainWindowController {
                 repositoriesList.add(new RepositoryInfo(true, "."));
             }
             RepositoriesListTable.setItems(FXCollections.observableArrayList(repositoriesList));
-            rebuildBranchColumns();
-            BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+            showCheckedBranches();
             if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
                 loadStatusesIfNeeded();
             } else if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
@@ -242,8 +250,8 @@ public class MainWindowController {
         if (branchInfoLoaded) return;
         branchInfoLoaded = true;
         long generation = branchGeneration;
-        branchInfoList.clear();
         for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked("Branch")) continue;
             String repositoryName = repository.getDirectory();
             Path directory = selectedDirectory.resolve(repositoryName).normalize();
             runningBranchRepositories.add(repositoryName);
@@ -264,25 +272,57 @@ public class MainWindowController {
                                     info.getOtherBranchList().add(line.substring(2));
                                 }
                             }
+                            branchInfoList.removeIf(existing -> existing.getRepository().equals(repositoryName));
                             branchInfoList.add(info);
-                            rebuildBranchColumns();
                         } else {
                             showMessage("Git branch failed", repositoryName + ":\n" +
                                     (error == null ? result.output() : error.getMessage()));
                         }
-                        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
-                        BranchTable.refresh();
+                        if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
+                            showCheckedBranches();
+                        }
                     }));
         }
-        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+        if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
+            showCheckedBranches();
+        }
     }
 
-    private void rebuildBranchColumns() {
+    @FXML
+    private void refreshBranches() {
+        branchInfoLoaded = false;
+        branchGeneration++;
+        runningBranchRepositories.clear();
+        showCheckedBranches();
+        loadBranchesIfNeeded();
+    }
+
+    private void showCheckedBranches() {
+        if (BranchTable == null) return;
+        Map<String, BranchInfo> cachedBranches = new HashMap<>();
+        for (BranchInfo info : branchInfoList) {
+            cachedBranches.put(info.getRepository(), info);
+        }
+        ArrayList<BranchInfo> visibleBranches = new ArrayList<>();
+        for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked("Branch")) continue;
+            BranchInfo info = cachedBranches.get(repository.getDirectory());
+            if (info != null) visibleBranches.add(info);
+        }
+        rebuildBranchColumns(visibleBranches);
+        BranchTable.setItems(FXCollections.observableArrayList(visibleBranches));
+        if (!BranchTable.getSortOrder().isEmpty()) {
+            BranchTable.sort();
+        }
+        BranchTable.refresh();
+    }
+
+    private void rebuildBranchColumns(List<BranchInfo> infos) {
         if (BranchTable == null) return;
         while (BranchTable.getColumns().size() > 2) BranchTable.getColumns().remove(2);
         java.util.TreeSet<String> localBranches = new java.util.TreeSet<>();
         java.util.TreeSet<String> remoteBranches = new java.util.TreeSet<>();
-        for (BranchInfo info : branchInfoList) {
+        for (BranchInfo info : infos) {
             localBranches.addAll(info.getOtherBranchList());
             remoteBranches.addAll(info.getRemoteBranchList());
         }
@@ -334,10 +374,25 @@ public class MainWindowController {
                         } else {
                             showMessage("Git status failed", repositoryName + ":\n" + error.getMessage());
                         }
-                        showCheckedStatuses();
+                        if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
+                            showCheckedStatuses();
+                        }
                     }));
         }
+        if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
+            showCheckedStatuses();
+        }
+    }
+
+    @FXML
+    private void refreshStatuses() {
+        statusInfoLoaded = false;
+        statusGeneration++;
+        statusInfoMap.clear();
+        runningRepositories.clear();
+        RepositoriesListTable.refresh();
         showCheckedStatuses();
+        loadStatusesIfNeeded();
     }
 
     private void showCheckedStatuses() {

@@ -43,7 +43,7 @@ class MainWindowTest {
     @Test
     void showsMainWindowActionsAndTabs() {
         verifyThat("Change directory", hasText("Change directory"));
-        verifyThat("Refresh all", hasText("Refresh all"));
+        verifyThat("Refresh", hasText("Refresh"));
         verifyThat("commit", hasText("commit"));
         verifyThat("Status", hasText("Status"));
         verifyThat("Sync", hasText("Sync"));

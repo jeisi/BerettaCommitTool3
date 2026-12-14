@@ -1,7 +1,9 @@
 .app-root { -fx-background-color: #f4f6fa; -fx-font-family: "Noto Sans", "Yu Gothic UI", sans-serif; }
+/*
 .toolbar-wrap { -fx-padding: 18 22 14 22; -fx-background-color: white; -fx-border-color: transparent transparent #e4e8ef transparent; }
 .toolbar { -fx-spacing: 10; }
-.button { -fx-cursor: hand; -fx-background-radius: 7; -fx-padding: 9 15; -fx-font-weight: 600; }
+*/
+/* .button { -fx-cursor: hand; -fx-background-radius: 7; -fx-padding: 9 15; -fx-font-weight: 600; } */
 .secondary-button { -fx-background-color: #f0f3f8; -fx-text-fill: #273449; }
 .secondary-button:hover { -fx-background-color: #e4e9f1; }
 .primary-button { -fx-background-color: #315ee8; -fx-text-fill: white; }
@@ -26,5 +28,5 @@
 .details-tabs .tab:selected { -fx-background-color: white; -fx-background-radius: 7 7 0 0; }
 .details-tabs .tab-label { -fx-text-fill: #657188; -fx-font-weight: 600; }
 .details-tabs .tab:selected .tab-label { -fx-text-fill: #315ee8; }
-.tab-content { -fx-padding: 24; -fx-background-color: white; }
+/* .tab-content { -fx-padding: 2; -fx-background-color: white; } */
 .empty-state { -fx-text-fill: #8a94a7; -fx-font-size: 13px; }

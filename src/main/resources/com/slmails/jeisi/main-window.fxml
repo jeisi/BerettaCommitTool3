@@ -2,18 +2,12 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.slmails.jeisi.MainWindowController" styleClass="app-root">
-    <top>
-            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="toolbar">
-                <Button text="Change directory" onAction="#chooseDirectory" styleClass="secondary-button"/>
-                <Button text="Refresh all" onAction="#refreshRepositories" styleClass="secondary-button"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="commitButton" text="commit" onAction="#commit" styleClass="primary-button"/>
-            </HBox>
-    </top>
     <center>
         <SplitPane dividerPositions="0.34" styleClass="main-split">
-            <VBox styleClass="panel" spacing="12" minWidth="220">
-                <Label text="Repositories" styleClass="section-title"/>
+            <VBox styleClass="panel" spacing="2" minWidth="220">
+              <ToolBar>
+                <Button text="Change directory" onAction="#chooseDirectory" styleClass="secondary-button"/>
+              </ToolBar>
                 <TableView fx:id="RepositoriesListTable" VBox.vgrow="ALWAYS">
                     <columns>
                         <TableColumn fx:id="checkColumn" text="Chk" prefWidth="58" minWidth="58" sortable="false"/>
@@ -23,7 +17,11 @@
             </VBox>
             <TabPane fx:id="detailsTabPane" styleClass="details-tabs" tabClosingPolicy="UNAVAILABLE">
                 <Tab fx:id="StatusPane" text="Status">
-                    <VBox styleClass="tab-content" spacing="10">
+                    <VBox styleClass="tab-content" spacing="2">
+                        <ToolBar>
+                            <Button text="Refresh" onAction="#refreshStatuses" styleClass="secondary-button"/>
+                            <Button fx:id="commitButton" text="commit" onAction="#commit" styleClass="primary-button"/>
+                        </ToolBar>
                         <TableView fx:id="StatusTable" VBox.vgrow="ALWAYS">
                             <columns>
                                 <TableColumn fx:id="statusXColumn" text="X" prefWidth="24" minWidth="24"/>
@@ -36,7 +34,10 @@
                 </Tab>
                 <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
                 <Tab fx:id="BranchPane" text="Branch">
-                    <VBox styleClass="tab-content" spacing="10">
+                    <VBox styleClass="tab-content" spacing="2">
+                        <ToolBar>
+                            <Button text="Refresh" onAction="#refreshBranches" styleClass="secondary-button"/>
+                        </ToolBar>
                         <TableView fx:id="BranchTable" VBox.vgrow="ALWAYS">
                             <columns>
                                 <TableColumn fx:id="branchRepositoryColumn" text="Repository" prefWidth="120"/>
