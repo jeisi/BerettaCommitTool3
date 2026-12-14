@@ -13,19 +13,20 @@
 ## メインウィンドウ
 
 - タイトルは `BerettaCommitTool: {現在選択されているディレクトリ}`。
-- `BorderPane` の上部に `Change directory`、`Refresh all`、`commit` ボタンを配置する。
 - 中央に `SplitPane` を置き、左にリポジトリ一覧、右に `TabPane` を配置する。
-- 左の TableView の id は `RepositoriesListTable`。列は `Chk` と `Repository`。
+- 左ペインは `VBox` とし、上部の `ToolBar` に `Change directory` ボタンを置き、その下に id `RepositoriesListTable` の TableView を配置する。列は `Chk` と `Repository`。
 - 右側のタブは `Status`（id: `StatusPane`）、`Sync`、`Branch`、`CharSet`。
+- Status タブ上部の `ToolBar` に `Refresh` と `commit` ボタンを配置する。Branch タブ上部の `ToolBar` には `Refresh` ボタンを配置する。
 - ディレクトリを変更したらタイトルとリポジトリ一覧を更新する。
 
 ## リポジトリ一覧
 
-- コントローラーは `ArrayList<RepositoryInfo> repositoriesList` を保持する。`RepositoryInfo` は `boolean checked` と `String directory` を持つ。
+- コントローラーは `ArrayList<RepositoryInfo> repositoriesList` を保持する。`RepositoryInfo` は `String directory` と、タブ名ごとの `checked` 状態を持つ。
 - 起動時、選択ディレクトリ変更時、一覧更新時に `{選択ディレクトリ}/.git_repositories.lst` を読む。
 - ファイルの各非空行から `checked=true` の `RepositoryInfo` を作成し、行の値を `directory` にする。ファイルがなければ `checked=true`, `directory="."` の項目を1件作る。
 - 一覧モデルを更新したら `RepositoriesListTable` の項目を更新する。TableView は複数行選択を可能にする。
-- チェック列は `RepositoryInfo.checked` と連動する。チェック状態が Status 表示対象を決め、行選択状態は Status 表示対象に影響しない。
+- チェック列は現在アクティブなタブに対応する `RepositoryInfo.checked` と連動する。`.git_repositories.lst` から読み込んだ直後は各タブでチェック済みとする。チェック状態はタブごとに独立し、タブを切り替えるとそのタブのチェック状態をチェック列に表示する。行選択状態は各タブの表示対象に影響しない。
+- チェック状態の変更による TableView の再構築はアクティブなタブに限る。非アクティブなタブは、そのタブがアクティブになった時に最新のチェック状態を反映する。
 - `directory` をキーとする `statusInfoMap` の値が存在し、要素数が1以上なら、`repositoryColumn` は太字で `{directory} ({件数})` と表示する。それ以外は directory の文字列を表示する。
 
 ## Git コマンド実行
@@ -40,22 +41,25 @@
 
 - `StatusPane` に id `StatusTable` の TableView を置く。列は `X`、`Y`、`File`、`Repository`。初期幅は順に 24、24、120、60。
 - `StatusInfo` は `char x`, `char y`, `String file`, `String repository` を持つ。コントローラーは `HashMap<String, ArrayList<StatusInfo>> statusInfoMap` を持ち、キーは `RepositoryInfo.directory`。
-- Status タブが選択された時、まだ取得していなければ各リポジトリで `git status -s` を非同期実行する。
+- Status タブ上部の `Refresh` は Status キャッシュをクリアして再取得する。Status タブが選択された時、まだ取得していなければ各リポジトリで `git status -s` を非同期実行する。
 - 各出力行の1文字目を X、2文字目を Y、4文字目以降を file とする。repository はリポジトリの directory とする。
 - 実行中は該当リポジトリの Repository 列を黄色にし、完了後に黒へ戻す。
-- `RepositoryInfo.checked == true` のリポジトリの結果を `StatusTable` に統合表示する。行選択状態は表示に影響しない。チェックボックスを切り替えたら表示を即時更新する。
+- Status タブ用のチェック状態が true のリポジトリの結果を `StatusTable` に統合表示する。チェックボックスを切り替えたら Status タブがアクティブな場合に表示を即時更新する。Status タブが非アクティブな場合は、タブがアクティブになった時に表示を更新する。
 - 未チェックのリポジトリの結果も取得してキャッシュし、チェック時に表示できるようにする。取得完了後はチェック済みリポジトリの表示を更新する。
 - リポジトリ一覧を更新したら Status キャッシュを無効化し、次回 Status 表示時に再取得する。
-- Status タブが active の時に `Refresh all` が押されたら statusInfoMap をクリアし、新規に Status タブが active になった場合と同じように再取得する。
+- Status 取得完了後のテーブル更新は Status タブがアクティブな場合に行う。
 
 ## Branch タブ
 
 - Branch タブに id `BranchTable` の TableView を置く。初期列は `Repository`, `Current Branch`、幅は順に 120, 120。
 - `BranchInfo` は `String repository`, `String currentBranch`, `ArrayList<String> otherBranchList`, `ArrayList<String> remoteBranchList` を持つ。コントローラーは `ArrayList<BranchInfo> branchInfoList` を保持する。
-- Branch タブが選択された時、まだ取得していなければ各リポジトリで `git branch -a` を実行する。実行中は該当 Repository 列を黄色にし、完了時に黒へ戻す。
+- Branch タブ上部の `Refresh` が押された時、Branch タブ用チェック状態が true のリポジトリに対して `git branch -a` を非同期実行する。Branch タブが選択された時も、まだ取得していないチェック済みリポジトリについて同じコマンドを実行する。実行中は該当 Repository 列を黄色にし、完了時に黒へ戻す。
+- `BranchTable` には Branch タブ用チェック状態が true で、取得済み情報があるリポジトリだけを表示する。チェックを外すと行を隠し、再びチェックするとキャッシュ済み情報を再表示する。取得時に未チェックだったリポジトリは情報がないため表示しない。後でチェックを付けても自動取得せず、次の `Refresh` 対象になった後に表示する。
+- チェック状態の変更ではアクティブなタブの TableView だけを更新する。Branch タブが非アクティブな間の取得完了では BranchTable を再構築せず、Branch タブがアクティブになった時にチェック状態を反映する。
 - `* ` で始まる行は2文字目以降を currentBranch とする。`  .* -> .*` に一致する行は無視する。`  remotes/` で始まる行は `remoteBranchList` に、それ以外の `  ` で始まる行は `otherBranchList` に追加する。ブランチ名は先頭の種別表示を除いた部分とする。
 - 3列目以降にはタイトル `Branch` の列を作り、各列をブランチ名に対応させる。対象 branch list にその名前があればセルにブランチ名を表示し、なければ空欄にする。
 - 列は `otherBranchList` のブランチ名をソートしたもの、続いて `remoteBranchList` のブランチ名をソートしたものの順に並べる。どの BranchInfo にも存在しないブランチ列は表示しない。
+- Repository 行の既定表示順はリポジトリ一覧の表示順とする。BranchTable で列ソートが指定されている場合は、そのソート順を優先する。
 
 ## 設定ファイル
 
