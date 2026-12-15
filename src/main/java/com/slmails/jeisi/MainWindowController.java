@@ -175,6 +175,10 @@ public class MainWindowController {
         return StatusTable;
     }
 
+    TableView<BranchInfo> getBranchTable() {
+        return BranchTable;
+    }
+
     List<Double> getStatusColumnWidths() {
         return StatusTable.getColumns().stream().map(TableColumn::getWidth).toList();
     }
