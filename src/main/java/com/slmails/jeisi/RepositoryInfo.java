@@ -1,5 +1,6 @@
 package com.slmails.jeisi;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -8,6 +9,7 @@ public class RepositoryInfo {
     private final Map<String, Boolean> checkedByTab = new HashMap<>();
     private final boolean defaultChecked;
     private String directory;
+    private BranchInfo branchInfo;
 
     public RepositoryInfo(boolean checked, String directory) {
         this.defaultChecked = checked;
@@ -28,5 +30,13 @@ public class RepositoryInfo {
 
     public void setDirectory(String directory) {
         this.directory = Objects.requireNonNull(directory, "directory");
+    }
+
+    public BranchInfo getBranchInfo() {
+        return branchInfo;
+    }
+
+    public void setBranchInfo(BranchInfo branchInfo) {
+        this.branchInfo = branchInfo;
     }
 }

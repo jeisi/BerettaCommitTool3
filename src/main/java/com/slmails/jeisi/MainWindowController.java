@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -35,6 +36,7 @@ public class MainWindowController {
     @FXML private TableColumn<RepositoryInfo, Boolean> checkColumn;
     @FXML private TableColumn<RepositoryInfo, String> repositoryColumn;
     @FXML private TabPane detailsTabPane;
+    @FXML private Menu branchMenu;
     @FXML private Tab StatusPane;
     @FXML private TableView<StatusInfo> StatusTable;
     @FXML private TableColumn<StatusInfo, String> statusXColumn;
@@ -132,6 +134,7 @@ public class MainWindowController {
         BranchTable.setPlaceholder(new Label("Branch information will appear here"));
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
+            branchMenu.setVisible(newTab == BranchPane);
             RepositoriesListTable.refresh();
             refreshActiveTabView(newTab);
             if (newTab == StatusPane) {
@@ -140,6 +143,7 @@ public class MainWindowController {
                 loadBranchesIfNeeded();
             }
         });
+        branchMenu.setVisible(detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane);
         refreshRepositories();
         if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
             loadStatusesIfNeeded();
@@ -274,6 +278,12 @@ public class MainWindowController {
                                     info.getRemoteBranchList().add(line.substring(2));
                                 } else if (line.startsWith("  ")) {
                                     info.getOtherBranchList().add(line.substring(2));
+                                }
+                            }
+                            for (RepositoryInfo repositoryInfo : repositoriesList) {
+                                if (repositoryInfo.getDirectory().equals(repositoryName)) {
+                                    repositoryInfo.setBranchInfo(info);
+                                    break;
                                 }
                             }
                             branchInfoList.removeIf(existing -> existing.getRepository().equals(repositoryName));

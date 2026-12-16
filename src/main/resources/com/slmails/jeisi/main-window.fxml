@@ -2,6 +2,19 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.slmails.jeisi.MainWindowController" styleClass="app-root">
+    <top>
+        <MenuBar>
+            <menus>
+                <Menu fx:id="branchMenu" text="Branch" visible="false">
+                    <items>
+                        <MenuItem text="git checkout -b"/>
+                        <MenuItem text="git checkout"/>
+                        <MenuItem text="git branch -d"/>
+                    </items>
+                </Menu>
+            </menus>
+        </MenuBar>
+    </top>
     <center>
         <SplitPane dividerPositions="0.34" styleClass="main-split">
             <VBox styleClass="panel" spacing="2" minWidth="220">
