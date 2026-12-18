@@ -18,13 +18,14 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 final class AppConfig {
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
     private final Path configFile;
+    private Map<String, Object> settings = new LinkedHashMap<>();
 
     AppConfig() {
         this(configFilePath());
     }
 
     AppConfig(Path configFile) {
-        this.configFile = configFile.toAbsolutePath().normalize();
+        this.configFile = configFile == null ? null : configFile.toAbsolutePath().normalize();
     }
 
     static Settings loadSettings() {
@@ -32,16 +33,18 @@ final class AppConfig {
     }
 
     Settings load() {
-        if (!Files.isRegularFile(configFile)) {
+        if (configFile == null || !Files.isRegularFile(configFile)) {
+            settings = new LinkedHashMap<>();
             return Settings.defaults();
         }
 
         try {
-            Object data;
             try (var reader = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
-                data = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
+                settings = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
             }
-            if (data instanceof Map<?, ?> settings) {
+            if (settings == null) {
+                settings = new LinkedHashMap<>();
+            } else {
                 Path directory = HOME_DIRECTORY;
                 if (settings.get("currentDirectory") instanceof String configuredDirectory
                         && !configuredDirectory.isBlank()) {
@@ -50,12 +53,8 @@ final class AppConfig {
                         directory = candidate;
                     }
                 }
-                Double x = number(settings.get("windowX"));
-                Double y = number(settings.get("windowY"));
-                Double width = number(settings.get("windowWidth"));
-                Double height = number(settings.get("windowHeight"));
                 List<Double> statusColumnWidths = numberList(settings.get("statusColumnWidths"));
-                return new Settings(directory, x, y, width, height, statusColumnWidths);
+                return new Settings(directory, statusColumnWidths);
             }
         } catch (IOException | RuntimeException ignored) {
             // Use the home directory when the configuration is unreadable or invalid.
@@ -82,38 +81,60 @@ final class AppConfig {
         return List.copyOf(result);
     }
 
-    static void saveSettings(Path directory, double x, double y, double width, double height,
+    static void saveSettings(Path directory,
                              List<Double> statusColumnWidths) throws IOException {
-        new AppConfig().save(directory, x, y, width, height, statusColumnWidths);
+        new AppConfig().save(directory, statusColumnWidths);
     }
 
-    void save(Path directory, double x, double y, double width, double height,
+    public void setWindowRectangle(String windowName, double x, double y, double width, double height) {
+        List<Double> r = new ArrayList<>();
+        r.add(x);
+        r.add(y);
+        r.add(width);
+        r.add(height);
+        settings.put(windowName + ".rectangle", r);
+    }
+
+    public WindowRectangle getWindowRectangle(String windowName) {
+        Object value = settings.get(windowName + ".rectangle");
+        if (!(value instanceof List<?> rectangle) || rectangle.size() != 4
+                || rectangle.stream().anyMatch(item -> !(item instanceof Number))) {
+            return null;
+        }
+        return new WindowRectangle(
+                ((Number) rectangle.get(0)).doubleValue(),
+                ((Number) rectangle.get(1)).doubleValue(),
+                ((Number) rectangle.get(2)).doubleValue(),
+                ((Number) rectangle.get(3)).doubleValue());
+    }
+
+    void save(Path directory,
               List<Double> statusColumnWidths) throws IOException {
+        if (configFile == null) {
+            throw new IOException("No configuration file was configured");
+        }
         Files.createDirectories(configFile.getParent());
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         options.setPrettyFlow(true);
         Yaml yaml = new Yaml(options);
-        Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("currentDirectory", directory.toString());
+        /*
         settings.put("windowX", x);
         settings.put("windowY", y);
         settings.put("windowWidth", width);
         settings.put("windowHeight", height);
+         */
         settings.put("statusColumnWidths", statusColumnWidths);
         try (var writer = Files.newBufferedWriter(configFile, StandardCharsets.UTF_8)) {
             yaml.dump(settings, writer);
         }
     }
 
-    record Settings(Path currentDirectory, Double windowX, Double windowY, Double windowWidth, Double windowHeight,
+    record Settings(Path currentDirectory,
                     List<Double> statusColumnWidths) {
         static Settings defaults() {
-            return new Settings(HOME_DIRECTORY, null, null, null, null, List.of());
-        }
-
-        boolean hasWindowBounds() {
-            return windowX != null && windowY != null && windowWidth != null && windowHeight != null;
+            return new Settings(HOME_DIRECTORY, List.of());
         }
     }
 

@@ -32,18 +32,19 @@ public class App extends Application {
         stage.setMinWidth(780);
         stage.setMinHeight(520);
         stage.setScene(scene);
-        AppConfig.Settings settings = controller.getSettings();
-        if (settings.hasWindowBounds()) {
-            stage.setX(settings.windowX());
-            stage.setY(settings.windowY());
-            stage.setWidth(settings.windowWidth());
-            stage.setHeight(settings.windowHeight());
+        WindowRectangle rectangle = appConfig.getWindowRectangle("MainWindow");
+        if (rectangle != null) {
+            stage.setX(rectangle.x());
+            stage.setY(rectangle.y());
+            stage.setWidth(rectangle.width());
+            stage.setHeight(rectangle.height());
         }
+        AppConfig.Settings settings = controller.getSettings();
         controller.applyStatusColumnWidths(settings.statusColumnWidths());
         stage.setOnCloseRequest(event -> {
             try {
-                appConfig.save(controller.getSelectedDirectory(), stage.getX(), stage.getY(),
-                        stage.getWidth(), stage.getHeight(), controller.getStatusColumnWidths());
+                appConfig.setWindowRectangle("MainWindow", stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+                appConfig.save(controller.getSelectedDirectory(), controller.getStatusColumnWidths());
             } catch (IOException exception) {
                 javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
                 alert.setTitle("Unable to save settings");

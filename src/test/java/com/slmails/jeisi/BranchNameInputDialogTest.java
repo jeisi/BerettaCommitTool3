@@ -1,5 +1,8 @@
 package com.slmails.jeisi;
 
+import javafx.scene.Scene;
+import javafx.scene.Node;
+import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -8,33 +11,51 @@ import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.testfx.util.WaitForAsyncUtils.waitFor;
 
 @ExtendWith(ApplicationExtension.class)
 class BranchNameInputDialogTest {
     @Start
     void start(Stage stage) {
+        stage.setScene(new Scene(new Pane()));
         stage.show();
     }
 
     @Test
-    void keepsBranchNameDialogOpenUntilDismissedByUser(FxRobot robot) {
+    void keepsConfiguredCoordinatesAfterDialogIsClosed(FxRobot robot) throws Exception {
         ArrayList<RepositoryInfo> repositories = new ArrayList<>();
-        RepositoryInfo checkedRepository = new RepositoryInfo(true, "checked-repository");
-        BranchInfo checkedBranches = new BranchInfo("checked-repository");
-        checkedBranches.setCurrentBranch("main");
-        checkedBranches.getOtherBranchList().add("release");
-        checkedRepository.setBranchInfo(checkedBranches);
-        repositories.add(checkedRepository);
+        repositories.add(new RepositoryInfo(true, "sample-repository"));
 
-        RepositoryInfo uncheckedRepository = new RepositoryInfo(true, "unchecked-repository");
-        uncheckedRepository.setChecked("Branch", false);
-        BranchInfo uncheckedBranches = new BranchInfo("unchecked-repository");
-        uncheckedBranches.setCurrentBranch("main");
-        uncheckedBranches.getOtherBranchList().addAll(java.util.List.of("feature/login", "hotfix"));
-        uncheckedRepository.setBranchInfo(uncheckedBranches);
-        repositories.add(uncheckedRepository);
+        AppConfig appConfig = new AppConfig(null);
+        WindowRectangle configuredRectangle = new WindowRectangle(180, 140, 460, 320);
+        appConfig.setWindowRectangle(BranchNameInputDialog.WINDOW_NAME,
+                configuredRectangle.x(), configuredRectangle.y(),
+                configuredRectangle.width(), configuredRectangle.height());
 
-        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories);
-        robot.interact(dialog::showAndWait);
+        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories, appConfig);
+        robot.interact(dialog::show);
+        waitFor(10, TimeUnit.SECONDS, dialog::isShowing);
+
+        Stage dialogStage = (Stage) dialog.getWindow();
+        waitFor(10, TimeUnit.SECONDS, () ->
+                Math.abs(dialogStage.getX() - configuredRectangle.x()) < 1
+                        && Math.abs(dialogStage.getY() - configuredRectangle.y()) < 1);
+        assertEquals(configuredRectangle.x(), dialogStage.getX());
+        assertEquals(configuredRectangle.y(), dialogStage.getY());
+        robot.targetWindow(dialogStage);
+        Node cancelButton = robot.from(dialogStage.getScene().getRoot())
+                .lookup("#cancel-button")
+                .query();
+        robot.clickOn(cancelButton);
+        waitFor(10, TimeUnit.SECONDS, () -> !dialog.isShowing());
+
+        WindowRectangle savedRectangle = appConfig.getWindowRectangle(BranchNameInputDialog.WINDOW_NAME);
+        assertNotNull(savedRectangle);
+        assertEquals(configuredRectangle.x(), savedRectangle.x());
+        assertEquals(configuredRectangle.y(), savedRectangle.y());
     }
 }
