@@ -20,11 +20,13 @@ public final class BranchNameInputDialog {
 
     private final ArrayList<RepositoryInfo> repositories;
     private final AppConfig appConfig;
+    private final Window owner;
     private Dialog<String> activeDialog;
 
-    public BranchNameInputDialog(ArrayList<RepositoryInfo> repositories, AppConfig appConfig) {
+    public BranchNameInputDialog(ArrayList<RepositoryInfo> repositories, AppConfig appConfig, Window owner) {
         this.repositories = new ArrayList<>(repositories);
         this.appConfig = appConfig;
+        this.owner = owner;
     }
 
     public Optional<String> showAndWait() {
@@ -47,6 +49,7 @@ public final class BranchNameInputDialog {
     private Dialog<String> createDialog() {
         Dialog<String> dialog = new Dialog<>();
         activeDialog = dialog;
+        dialog.initOwner(owner);
         dialog.setTitle("Create branch");
         dialog.setHeaderText("ブランチの作成");
         dialog.setResizable(true);
@@ -63,13 +66,10 @@ public final class BranchNameInputDialog {
 
         WindowRectangle rectangle = appConfig.getWindowRectangle(WINDOW_NAME);
         if (rectangle != null) {
-            dialog.setOnShown(event -> {
-                Window window = dialog.getDialogPane().getScene().getWindow();
-                window.setX(rectangle.x());
-                window.setY(rectangle.y());
-                window.setWidth(rectangle.width());
-                window.setHeight(rectangle.height());
-            });
+            dialog.setX(rectangle.x());
+            dialog.setY(rectangle.y());
+            dialog.setWidth(rectangle.width());
+            dialog.setHeight(rectangle.height());
         }
         dialog.setOnHiding(event -> {
             autoCompletion.dispose();

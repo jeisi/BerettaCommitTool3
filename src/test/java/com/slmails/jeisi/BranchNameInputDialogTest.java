@@ -19,14 +19,17 @@ import static org.testfx.util.WaitForAsyncUtils.waitFor;
 
 @ExtendWith(ApplicationExtension.class)
 class BranchNameInputDialogTest {
+    private Stage ownerStage;
+
     @Start
     void start(Stage stage) {
+        ownerStage = stage;
         stage.setScene(new Scene(new Pane()));
         stage.show();
     }
 
     @Test
-    void keepsConfiguredCoordinatesAfterDialogIsClosed(FxRobot robot) throws Exception {
+    void keepsConfiguredCoordinatesWhenClosedWithOwner(FxRobot robot) throws Exception {
         ArrayList<RepositoryInfo> repositories = new ArrayList<>();
         repositories.add(new RepositoryInfo(true, "sample-repository"));
 
@@ -36,11 +39,12 @@ class BranchNameInputDialogTest {
                 configuredRectangle.x(), configuredRectangle.y(),
                 configuredRectangle.width(), configuredRectangle.height());
 
-        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories, appConfig);
+        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories, appConfig, ownerStage);
         robot.interact(dialog::show);
         waitFor(10, TimeUnit.SECONDS, dialog::isShowing);
 
         Stage dialogStage = (Stage) dialog.getWindow();
+        assertEquals(ownerStage, dialogStage.getOwner());
         waitFor(10, TimeUnit.SECONDS, () ->
                 Math.abs(dialogStage.getX() - configuredRectangle.x()) < 1
                         && Math.abs(dialogStage.getY() - configuredRectangle.y()) < 1);
