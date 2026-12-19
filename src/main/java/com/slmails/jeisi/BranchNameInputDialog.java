@@ -49,6 +49,9 @@ public final class BranchNameInputDialog {
     private Dialog<String> createDialog() {
         Dialog<String> dialog = new Dialog<>();
         activeDialog = dialog;
+        if (owner == null) {
+            throw new IllegalArgumentException("owner must not be null");
+        }
         dialog.initOwner(owner);
         dialog.setTitle("Create branch");
         dialog.setHeaderText("ブランチの作成");
