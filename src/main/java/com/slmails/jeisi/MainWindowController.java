@@ -9,6 +9,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -30,6 +31,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 public class MainWindowController {
     @FXML private TableView<RepositoryInfo> RepositoriesListTable;
@@ -37,6 +40,7 @@ public class MainWindowController {
     @FXML private TableColumn<RepositoryInfo, String> repositoryColumn;
     @FXML private TabPane detailsTabPane;
     @FXML private Menu branchMenu;
+    @FXML private MenuItem checkoutNewBranchMenuItem;
     @FXML private Tab StatusPane;
     @FXML private TableView<StatusInfo> StatusTable;
     @FXML private TableColumn<StatusInfo, String> statusXColumn;
@@ -309,6 +313,32 @@ public class MainWindowController {
         runningBranchRepositories.clear();
         showCheckedBranches();
         loadBranchesIfNeeded();
+    }
+
+    @FXML
+    private void checkoutNewBranch() {
+        Window owner = RepositoriesListTable.getScene() == null
+                ? null : RepositoriesListTable.getScene().getWindow();
+        Optional<String> branchName = new BranchNameInputDialog(repositoriesList, appConfig, owner).showAndWait();
+        if (branchName.isEmpty() || branchName.get().isBlank()) return;
+
+        String name = branchName.get();
+        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
+        for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked("Branch")) continue;
+            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
+            commands.add(gitThread.execute(directory, List.of("git", "checkout", "-b", name))
+                    .whenComplete((result, error) -> Platform.runLater(() -> {
+                        if (error != null || result.exitCode() != 0) {
+                            showMessage("Git checkout -b failed", repository.getDirectory() + ":\n" +
+                                    (error == null ? result.output() : error.getMessage()));
+                        }
+                    })));
+        }
+        if (!commands.isEmpty()) {
+            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
+                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
+        }
     }
 
     private void showCheckedBranches() {
