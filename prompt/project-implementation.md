@@ -69,6 +69,7 @@
 
 - `BranchNameInputDialog` は `ArrayList<RepositoryInfo>`、`AppConfig`、owner の `Window` をコンストラクタで受け取る。RepositoryInfo のリストはコピーして内部に保持する。owner が null の場合は例外を投げる。
 - ダイアログのタイトルは `Create branch`、ヘッダーは `ブランチの作成`。ブランチ名を入力する TextField、OK、Cancel ボタンを置き、ダイアログはリサイズ可能にする。
+- ダイアログ表示時はブランチ名の TextField にフォーカスを合わせる。
 - ControlsFX AutoComplete TextField を使う。候補は各 RepositoryInfo の BranchInfo に含まれる current、local、remote ブランチ名から作る。Branch タブ用 checked が false のリポジトリに存在し、checked が true のいずれのリポジトリにも存在しない名前を候補とする。候補は重複を除き、文字列順に並べる。
 - ControlsFX のコレクション用既定候補プロバイダーを使う。入力文字列を含む候補を、大文字・小文字を区別せず表示する。候補を選んでも、候補にない文字列をそのまま入力してもよい。
 - OK で入力文字列を `Optional<String>` に入れて返し、Cancel では空の Optional を返す。`showAndWait()` は結果を待ち、`show()` は非ブロッキングで表示する。

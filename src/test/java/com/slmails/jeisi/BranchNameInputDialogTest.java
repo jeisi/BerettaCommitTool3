@@ -1,7 +1,9 @@
 package com.slmails.jeisi;
 
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.Node;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
@@ -12,10 +14,14 @@ import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 
 import java.util.ArrayList;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.testfx.util.WaitForAsyncUtils.waitFor;
 
 @ExtendWith(ApplicationExtension.class)
@@ -69,5 +75,75 @@ class BranchNameInputDialogTest {
         assertNotNull(savedRectangle);
         assertEquals(configuredRectangle.x(), savedRectangle.x());
         assertEquals(configuredRectangle.y(), savedRectangle.y());
+    }
+
+    @Test
+    void focusesBranchNameFieldAndAcceptsImmediateTyping(FxRobot robot) throws Exception {
+        ArrayList<RepositoryInfo> repositories = new ArrayList<>();
+        repositories.add(new RepositoryInfo(true, "sample-repository"));
+
+        AppConfig appConfig = new AppConfig(null);
+        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories, appConfig, ownerStage);
+        robot.interact(dialog::show);
+        waitFor(10, TimeUnit.SECONDS, dialog::isShowing);
+
+        Stage dialogStage = (Stage) dialog.getWindow();
+        TextField branchNameInput = robot.from(dialogStage.getScene().getRoot())
+                .lookup(".text-field")
+                .queryAs(TextField.class);
+        waitFor(5, TimeUnit.SECONDS, () -> branchNameInput.isFocused()
+                && dialogStage.getScene().getFocusOwner() == branchNameInput);
+        assertSame(branchNameInput, dialogStage.getScene().getFocusOwner());
+        assertTrue(branchNameInput.isFocused());
+
+        robot.write("feature/test-branch");
+        assertEquals("feature/test-branch", branchNameInput.getText());
+
+        robot.targetWindow(dialogStage);
+        Node cancelButton = robot.from(dialogStage.getScene().getRoot())
+                .lookup("#cancel-button")
+                .query();
+        robot.clickOn(cancelButton);
+        waitFor(10, TimeUnit.SECONDS, () -> !dialog.isShowing());
+    }
+
+    @Test
+    void focusesBranchNameFieldOnShowAndWaitWithCandidates(FxRobot robot) throws Exception {
+        RepositoryInfo checkedRepository = new RepositoryInfo(true, "checked-repository");
+        RepositoryInfo uncheckedRepository = new RepositoryInfo(false, "unchecked-repository");
+        uncheckedRepository.setChecked("Branch", false);
+        BranchInfo uncheckedBranchInfo = new BranchInfo("unchecked-repository");
+        uncheckedBranchInfo.getOtherBranchList().add("feature/candidate");
+        uncheckedRepository.setBranchInfo(uncheckedBranchInfo);
+
+        ArrayList<RepositoryInfo> repositories = new ArrayList<>();
+        repositories.add(checkedRepository);
+        repositories.add(uncheckedRepository);
+
+        AppConfig appConfig = new AppConfig(null);
+        BranchNameInputDialog dialog = new BranchNameInputDialog(repositories, appConfig, ownerStage);
+        CompletableFuture<Optional<String>> resultFuture = new CompletableFuture<>();
+        Platform.runLater(() -> resultFuture.complete(dialog.showAndWait()));
+        waitFor(10, TimeUnit.SECONDS, dialog::isShowing);
+
+        Stage dialogStage = (Stage) dialog.getWindow();
+        TextField branchNameInput = robot.from(dialogStage.getScene().getRoot())
+                .lookup(".text-field")
+                .queryAs(TextField.class);
+        waitFor(5, TimeUnit.SECONDS, () -> branchNameInput.isFocused()
+                && dialogStage.getScene().getFocusOwner() == branchNameInput);
+        assertSame(branchNameInput, dialogStage.getScene().getFocusOwner());
+        assertTrue(branchNameInput.isFocused());
+
+        robot.write("feature/typed");
+        assertEquals("feature/typed", branchNameInput.getText());
+
+        robot.targetWindow(dialogStage);
+        Node cancelButton = robot.from(dialogStage.getScene().getRoot())
+                .lookup("#cancel-button")
+                .query();
+        robot.clickOn(cancelButton);
+        waitFor(10, TimeUnit.SECONDS, () -> !dialog.isShowing());
+        assertTrue(resultFuture.get(5, TimeUnit.SECONDS).isEmpty());
     }
 }

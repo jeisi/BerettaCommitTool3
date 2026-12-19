@@ -1,5 +1,6 @@
 package com.slmails.jeisi;
 
+import javafx.application.Platform;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -65,6 +66,7 @@ public final class BranchNameInputDialog {
         AutoCompletionBinding<String> autoCompletion = TextFields.bindAutoCompletion(
                 branchNameInput, candidates);
         dialog.getDialogPane().setContent(new VBox(8, new Label("Branch name:"), branchNameInput));
+        dialog.setOnShown(event -> Platform.runLater(branchNameInput::requestFocus));
         dialog.setResultConverter(button -> button == ButtonType.OK ? branchNameInput.getText() : null);
 
         WindowRectangle rectangle = appConfig.getWindowRectangle(WINDOW_NAME);
