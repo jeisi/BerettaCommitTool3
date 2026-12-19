@@ -4,6 +4,7 @@ import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.testfx.api.FxRobot;
@@ -20,6 +21,13 @@ import static org.testfx.util.WaitForAsyncUtils.waitFor;
 @ExtendWith(ApplicationExtension.class)
 class BranchNameInputDialogTest {
     private Stage ownerStage;
+
+    @AfterEach
+    void closeOwnerStage(FxRobot robot) {
+        if (ownerStage != null) {
+            robot.interact(ownerStage::close);
+        }
+    }
 
     @Start
     void start(Stage stage) {

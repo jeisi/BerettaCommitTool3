@@ -66,23 +66,32 @@
 
 ## BranchNameInputDialog
 
-- `BranchNameInputDialog` は `ArrayList<RepositoryInfo>`、`AppConfig`、owner の `Window` をコンストラクタで受け取る。RepositoryInfo のリストはコピーして内部に保持する。
+- `BranchNameInputDialog` は `ArrayList<RepositoryInfo>`、`AppConfig`、owner の `Window` をコンストラクタで受け取る。RepositoryInfo のリストはコピーして内部に保持する。owner が null の場合は例外を投げる。
 - ダイアログのタイトルは `Create branch`、ヘッダーは `ブランチの作成`。ブランチ名を入力する TextField、OK、Cancel ボタンを置き、ダイアログはリサイズ可能にする。
 - ControlsFX AutoComplete TextField を使う。候補は各 RepositoryInfo の BranchInfo に含まれる current、local、remote ブランチ名から作る。Branch タブ用 checked が false のリポジトリに存在し、checked が true のいずれのリポジトリにも存在しない名前を候補とする。候補は重複を除き、文字列順に並べる。
 - ControlsFX のコレクション用既定候補プロバイダーを使う。入力文字列を含む候補を、大文字・小文字を区別せず表示する。候補を選んでも、候補にない文字列をそのまま入力してもよい。
 - OK で入力文字列を `Optional<String>` に入れて返し、Cancel では空の Optional を返す。`showAndWait()` は結果を待ち、`show()` は非ブロッキングで表示する。
-- owner が指定された場合は `dialog.initOwner(owner)` を行う。保存済み座標・サイズは表示前に設定する。owner がない場合、Dialog の画面中央配置により表示前の座標設定が上書きされるため、`onShown` で再適用する。
+- `dialog.initOwner(owner)` を行う。保存済み座標・サイズは表示前に設定する。
 - ダイアログを閉じる際、`onHiding` で現在のウィンドウ座標・サイズを `AppConfig` の `BranchNameInputDialog.rectangle` に記録し、AutoComplete binding を破棄する。
+
+## BranchSelectionDialog
+
+- `BranchSelectionDialog` は `ArrayList<RepositoryInfo>`、`BranchSelectionType`、`AppConfig`、owner の `Window` をコンストラクタで受け取る。RepositoryInfo のリストはコピーして内部に保持し、owner が null の場合は例外を投げる。
+- VBox の上段に単一選択の ListView、下段に `filter` Label と TextField を持つ HBox を配置する。候補は selection type ごとの規則で抽出し、重複を除いて文字列順に表示する。
+- `CHANGE` の候補は各 BranchInfo の local branch と remote branch から remote prefix `remotes/{remote}/` を除いた名前を合わせ、current branch を除外する。`DELETE_LOCAL` は local branch、`DELETE_REMOTE` は remote branch を候補にする。
+- いずれの selection type でも、Branch タブ用チェック状態が true の全リポジトリの候補の積集合を表示する。チェック済みリポジトリがない場合は候補を空にする。
+- filter TextField に入力された文字列を含むブランチだけを ListView に表示する。OK は行が選択されるまで無効とし、選択されたブランチ名を返す。Cancel は空の Optional を返す。
+- 保存済みの座標・サイズを表示前に設定する。矩形が未保存の場合の既定サイズは幅 640、高さ 480 とする。閉じる際に現在の矩形を `BranchSelectionDialog.rectangle` に記録する。
 
 ## 設定
 
 - 通常起動の設定ファイルは Unix 系では `~/.config/BerettaCommitTool3/config.txt`、Windows では `~/AppData/BerettaCommitTool3/config.txt`。
 - `AppConfig` は設定ファイルの Path を持つインスタンスとし、読み込みと保存に同じインスタンスを使う。起動引数 `--config-file <path>` があれば指定ファイルを使い、なければ OS ごとの既定パスを使う。
 - YAML は `SafeConstructor` で読み込む。不在・不正・読み込み不能時は既定値を使い、保存時は親ディレクトリを作る。
-- YAML には `currentDirectory`、`statusColumnWidths`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ブランチ名ダイアログ名は `BranchNameInputDialog`。
+- YAML には `currentDirectory`、`statusColumnWidths`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ブランチ名ダイアログ名は `BranchNameInputDialog`、ブランチ選択ダイアログ名は `BranchSelectionDialog`。
 - `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。StatusTable の列幅は配列形式。
 - `AppConfig(null)` はファイル I/O を行わないインメモリー設定として使用できる。テストなどで `setWindowRectangle` / `getWindowRectangle` のみを使う。null の設定先に `save` しようとすると IOException になる。
-- AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。BranchNameInputDialog の矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
+- AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。各ダイアログの矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
 
 ## TestFX と sandbox
 
@@ -90,6 +99,8 @@
 - `MainWindowTest.start()` は `src/test/sandbox` を作業ディレクトリとして `bash build-test-01.sh` を実行してから設定ファイルを読み込む。スクリプトは `test-01` を削除・再生成し、ローカル Git リポジトリと untracked files、`develop` ブランチを作る。
 - MainWindowTest は Status の untracked file 表示、リポジトリチェックの切り替え、Branch タブでの `develop` 表示、外部 `git branch -d develop` と Refresh 後に行が消えることを確認する。
 - BranchNameInputDialogTest は owner Stage を用意してダイアログに owner として渡す。AppConfig に矩形を事前設定し、ダイアログを表示して Cancel で閉じる。表示中の owner と座標、および閉じた後に AppConfig に記録された X・Y が設定値と一致することを確認する。ドラッグ操作は行わない。
+- BranchSelectionDialogTest は owner Stage と候補ブランチを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
+- BranchSelectionDialogCandidatesTest は selection type ごとの候補抽出、checked な全リポジトリとの積集合、未チェックリポジトリの除外、checked がない場合に候補が空になることを確認する。
 - 非同期 Git 結果やウィンドウ表示は、TestFX の操作と待機を使ってから確認する。画面表示と OS ウィンドウマネージャーを必要とするテストは GUI を利用できる環境で実行する。
 
 ## 実装と報告

@@ -27,9 +27,11 @@ import static org.testfx.matcher.control.LabeledMatchers.hasText;
 @ExtendWith(ApplicationExtension.class)
 class MainWindowTest {
     private MainWindowController controller;
+    private Stage mainStage;
 
     @Start
     void start(Stage stage) throws Exception {
+        mainStage = stage;
         Path sandboxDirectory = Path.of("src/test/sandbox").toAbsolutePath().normalize();
         Process buildSandbox = new ProcessBuilder("bash", "build-test-01.sh")
                 .directory(sandboxDirectory.toFile())
@@ -46,12 +48,15 @@ class MainWindowTest {
 
         App app = new App();
         app.start(stage, new AppConfig(configFile));
+        stage.toFront();
+        stage.requestFocus();
         controller = app.getController();
         //controller.getRepositoriesListTable().getSelectionModel().selectAll();
     }
 
     @Test
-    void showsMainWindowActionsAndTabs() {
+    void showsMainWindowActionsAndTabs(FxRobot robot) {
+        robot.targetWindow(mainStage);
         verifyThat("Change directory", hasText("Change directory"));
         verifyThat("Refresh", hasText("Refresh"));
         verifyThat("commit", hasText("commit"));
@@ -63,6 +68,7 @@ class MainWindowTest {
 
     @Test
     void showsExpectedUntrackedFilesFromSandboxConfig(FxRobot robot) throws Exception {
+	robot.targetWindow(mainStage);
 	// --------------------------------------------------------------------------
 	// アプリを開いたときは全てのリポジトリにチェックがついている
 	// --------------------------------------------------------------------------
