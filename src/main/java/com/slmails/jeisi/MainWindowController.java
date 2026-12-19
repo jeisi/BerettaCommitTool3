@@ -1,5 +1,6 @@
 package com.slmails.jeisi;
 
+import com.slmails.jeisi.branch.BranchSelectionType;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -331,6 +332,33 @@ public class MainWindowController {
                     .whenComplete((result, error) -> Platform.runLater(() -> {
                         if (error != null || result.exitCode() != 0) {
                             showMessage("Git checkout -b failed", repository.getDirectory() + ":\n" +
+                                    (error == null ? result.output() : error.getMessage()));
+                        }
+                    })));
+        }
+        if (!commands.isEmpty()) {
+            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
+                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
+        }
+    }
+
+    @FXML
+    private void checkoutBranch() {
+        Window owner = RepositoriesListTable.getScene() == null
+                ? null : RepositoriesListTable.getScene().getWindow();
+        Optional<String> branchName = new BranchSelectionDialog(
+                repositoriesList, BranchSelectionType.CHANGE, appConfig, owner).showAndWait();
+        if (branchName.isEmpty()) return;
+
+        String name = branchName.get();
+        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
+        for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked("Branch")) continue;
+            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
+            commands.add(gitThread.execute(directory, List.of("git", "checkout", name))
+                    .whenComplete((result, error) -> Platform.runLater(() -> {
+                        if (error != null || result.exitCode() != 0) {
+                            showMessage("Git checkout failed", repository.getDirectory() + ":\n" +
                                     (error == null ? result.output() : error.getMessage()));
                         }
                     })));

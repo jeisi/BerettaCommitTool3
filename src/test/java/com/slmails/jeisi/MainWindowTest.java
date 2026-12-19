@@ -55,7 +55,7 @@ class MainWindowTest {
     }
 
     @Test
-    void showsMainWindowActionsAndTabs(FxRobot robot) {
+    void showsMainWindowActionsAndTabs(FxRobot robot) throws Exception {
         robot.targetWindow(mainStage);
         verifyThat("Change directory", hasText("Change directory"));
         verifyThat("Refresh", hasText("Refresh"));
@@ -64,6 +64,8 @@ class MainWindowTest {
         verifyThat("Sync", hasText("Sync"));
         verifyThat("Branch", hasText("Branch"));
         verifyThat("CharSet", hasText("CharSet"));
+        // Let this fixture's asynchronous Git callbacks finish before the next @Start rebuilds the sandbox.
+        waitFor(10, TimeUnit.SECONDS, () -> controller.getStatusTable().getItems().size() == 3);
     }
 
     @Test

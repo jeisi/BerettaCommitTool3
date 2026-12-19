@@ -18,8 +18,9 @@
 - 右側のタブは `Status`（id: `StatusPane`）、`Sync`、`Branch`（id: `BranchPane`）、`CharSet`。
 - Status タブ上部の `ToolBar` に `Refresh` と `commit` ボタンを配置する。Branch タブ上部の `ToolBar` には `Refresh` ボタンを配置する。
 - `MenuBar` の `Branch` メニューは初期状態で非表示にする。Branch タブ選択中は表示し、それ以外のタブでは非表示にする。
-- 選択後に入力ダイアログなど追加操作が必要な MenuItem の text は末尾を `...` にする。Branch メニューには `git checkout -b ...`、`git checkout`、`git branch -d` の MenuItem をこの順に配置する。
+- 選択後に入力ダイアログなど追加操作が必要な MenuItem の text は末尾を `...` にする。Branch メニューには `git checkout -b ...`、`git checkout ...`、`git branch -d` の MenuItem をこの順に配置する。
 - `git checkout -b ...` が選択されたら `BranchNameInputDialog` でブランチ名を入力させ、Branch タブ用チェック状態が true のリポジトリで `git checkout -b {ブランチ名}` を実行する。
+- `git checkout ...` が選択されたら `BranchSelectionDialog` に CHANGE を指定してブランチ名を選択させ、Branch タブ用チェック状態が true のリポジトリで `git checkout {ブランチ名}` を実行する。
 - ディレクトリを変更したらタイトルとリポジトリ一覧を更新する。
 
 ## リポジトリ一覧とモデル
