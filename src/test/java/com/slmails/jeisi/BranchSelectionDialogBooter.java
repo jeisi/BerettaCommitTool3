@@ -1,5 +1,7 @@
 package com.slmails.jeisi;
 
+import com.slmails.jeisi.branch.BranchInfo;
+import com.slmails.jeisi.branch.BranchSelectionDialog;
 import com.slmails.jeisi.branch.BranchSelectionType;
 import javafx.scene.Scene;
 import javafx.scene.layout.Pane;

@@ -1,6 +1,7 @@
-package com.slmails.jeisi;
+package com.slmails.jeisi.branch;
 
-import com.slmails.jeisi.branch.BranchSelectionType;
+import com.slmails.jeisi.AppConfig;
+import com.slmails.jeisi.RepositoryInfo;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

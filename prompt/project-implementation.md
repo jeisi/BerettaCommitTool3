@@ -7,7 +7,7 @@
 - Java 25、JavaFX 27 のデスクトップ GUI アプリ。Maven 座標は `com.slmails.jeisi:BerettaCommitTool3`。
 - 起動クラスは `com.slmails.jeisi.App`。画面構造は FXML、デザインは CSS に記述する。
 - JUnit 5 と TestFX でテストする。SnakeYAML は `SafeConstructor` を使って設定を読み込む。ControlsFX 11.2.7 の AutoComplete TextField を使用する。
-- Java package は `com.slmails.jeisi`。標準 Maven の `src/main/java`、`src/main/resources`、`src/test/java` 配下に配置する。
+- 基本の Java package は `com.slmails.jeisi` とし、ブランチ関連のモデル・ダイアログ・selection type は `com.slmails.jeisi.branch` に配置する。標準 Maven の `src/main/java`、`src/main/resources`、`src/test/java` 配下に配置する。
 - Java のフィールド・ローカル変数は lowerCamelCase にする。既存 FXML `fx:id` は互換性を保つ。
 
 ## メインウィンドウ

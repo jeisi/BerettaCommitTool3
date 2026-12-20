@@ -1,6 +1,7 @@
 package com.slmails.jeisi;
 
-import java.util.ArrayList;
+import com.slmails.jeisi.branch.BranchInfo;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;

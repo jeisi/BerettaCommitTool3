@@ -1,5 +1,8 @@
-package com.slmails.jeisi;
+package com.slmails.jeisi.branch;
 
+import com.slmails.jeisi.AppConfig;
+import com.slmails.jeisi.RepositoryInfo;
+import com.slmails.jeisi.WindowRectangle;
 import javafx.application.Platform;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;

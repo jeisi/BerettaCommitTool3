@@ -1,5 +1,8 @@
 package com.slmails.jeisi;
 
+import com.slmails.jeisi.branch.BranchInfo;
+import com.slmails.jeisi.branch.BranchNameInputDialog;
+import com.slmails.jeisi.branch.BranchSelectionDialog;
 import com.slmails.jeisi.branch.BranchSelectionType;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;

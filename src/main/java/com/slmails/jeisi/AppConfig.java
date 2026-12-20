@@ -15,7 +15,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-final class AppConfig {
+final public class AppConfig {
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
     private final Path configFile;
     private Map<String, Object> settings = new LinkedHashMap<>();
@@ -24,7 +24,7 @@ final class AppConfig {
         this(configFilePath());
     }
 
-    AppConfig(Path configFile) {
+    public AppConfig(Path configFile) {
         this.configFile = configFile == null ? null : configFile.toAbsolutePath().normalize();
     }
 

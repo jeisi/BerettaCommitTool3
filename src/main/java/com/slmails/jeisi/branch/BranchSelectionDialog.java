@@ -1,6 +1,8 @@
-package com.slmails.jeisi;
+package com.slmails.jeisi.branch;
 
-import com.slmails.jeisi.branch.BranchSelectionType;
+import com.slmails.jeisi.AppConfig;
+import com.slmails.jeisi.RepositoryInfo;
+import com.slmails.jeisi.WindowRectangle;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.control.ButtonType;
