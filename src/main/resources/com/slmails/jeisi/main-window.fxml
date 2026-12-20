@@ -47,7 +47,7 @@
                 </Tab>
                 <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
                 <Tab fx:id="BranchPane" text="Branch">
-                    <VBox styleClass="tab-content" spacing="2">
+                    <VBox spacing="2">
                         <ToolBar>
                             <Button text="Refresh" onAction="#refreshBranches"/>
                             <Button text="Create branch" onAction="#checkoutNewBranch"/>
@@ -59,6 +59,10 @@
                                 <TableColumn fx:id="currentBranchColumn" text="Current Branch" prefWidth="120"/>
                             </columns>
                         </TableView>
+                        <HBox style="-fx-spacing: 5; -fx-padding: 3 5 5 5; -fx-alignment: CENTER-LEFT">
+                            <Label text="filter:" />
+                            <TextField HBox.hgrow="ALWAYS"/>
+                        </HBox>
                     </VBox>
                 </Tab>
                 <Tab text="CharSet"><VBox styleClass="tab-content"><Label text="Character set details will appear here." styleClass="empty-state"/></VBox></Tab>
