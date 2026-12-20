@@ -369,6 +369,33 @@ public class MainWindowController {
         }
     }
 
+    @FXML
+    private void deleteLocalBranch() {
+        Window owner = RepositoriesListTable.getScene() == null
+                ? null : RepositoriesListTable.getScene().getWindow();
+        Optional<String> branchName = new BranchSelectionDialog(
+                repositoriesList, BranchSelectionType.DELETE_LOCAL, appConfig, owner).showAndWait();
+        if (branchName.isEmpty()) return;
+
+        String name = branchName.get();
+        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
+        for (RepositoryInfo repository : repositoriesList) {
+            if (!repository.isChecked("Branch")) continue;
+            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
+            commands.add(gitThread.execute(directory, List.of("git", "branch", "-d", name))
+                    .whenComplete((result, error) -> Platform.runLater(() -> {
+                        if (error != null || result.exitCode() != 0) {
+                            showMessage("Git branch -d failed", repository.getDirectory() + ":\n" +
+                                    (error == null ? result.output() : error.getMessage()));
+                        }
+                    })));
+        }
+        if (!commands.isEmpty()) {
+            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
+                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
+        }
+    }
+
     private void showCheckedBranches() {
         if (BranchTable == null) return;
         Map<String, BranchInfo> cachedBranches = new HashMap<>();

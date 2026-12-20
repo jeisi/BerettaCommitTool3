@@ -9,7 +9,7 @@
                     <items>
                         <MenuItem fx:id="checkoutNewBranchMenuItem" text="git checkout -b ..." onAction="#checkoutNewBranch"/>
                         <MenuItem text="git checkout ..." onAction="#checkoutBranch"/>
-                        <MenuItem text="git branch -d"/>
+                        <MenuItem text="git branch -d ..." onAction="#deleteLocalBranch"/>
                     </items>
                 </Menu>
             </menus>
