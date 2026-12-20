@@ -16,7 +16,7 @@
 - `BorderPane` の上部に `MenuBar`、中央に `SplitPane` を置く。左にリポジトリ一覧、右に `TabPane` を配置する。
 - 左ペインは `VBox` とし、上部の `ToolBar` に `Change directory` ボタンを置き、その下に id `RepositoriesListTable` の TableView を配置する。列は `Chk` と `Repository`。
 - 右側のタブは `Status`（id: `StatusPane`）、`Sync`、`Branch`（id: `BranchPane`）、`CharSet`。
-- Status タブ上部の `ToolBar` に `Refresh` と `commit` ボタンを配置する。Branch タブ上部の `ToolBar` には `Refresh` ボタンを配置する。
+- Status タブ上部の `ToolBar` に `Refresh` と `commit` ボタンを配置する。Branch タブ上部の `ToolBar` には `Refresh`、`Create branch`、`Change branch` ボタンを配置する。
 - `MenuBar` の `Branch` メニューは初期状態で非表示にする。Branch タブ選択中は表示し、それ以外のタブでは非表示にする。
 - 選択後に入力ダイアログなど追加操作が必要な MenuItem の text は末尾を `...` にする。Branch メニューには `git checkout -b ...`、`git checkout ...`、`git branch -d` の MenuItem をこの順に配置する。
 - `git checkout -b ...` が選択されたら `BranchNameInputDialog` でブランチ名を入力させ、Branch タブ用チェック状態が true のリポジトリで `git checkout -b {ブランチ名}` を実行する。

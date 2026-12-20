@@ -49,7 +49,9 @@
                 <Tab fx:id="BranchPane" text="Branch">
                     <VBox styleClass="tab-content" spacing="2">
                         <ToolBar>
-                            <Button text="Refresh" onAction="#refreshBranches" styleClass="secondary-button"/>
+                            <Button text="Refresh" onAction="#refreshBranches"/>
+                            <Button text="Create branch" onAction="#checkoutNewBranch"/>
+                            <Button text="Change branch" onAction="#checkoutBranch"/>
                         </ToolBar>
                         <TableView fx:id="BranchTable" VBox.vgrow="ALWAYS">
                             <columns>
