@@ -4,8 +4,10 @@ import com.slmails.jeisi.branch.BranchSelectionType;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
@@ -68,10 +70,26 @@ public final class BranchSelectionDialog {
         VBox.setVgrow(branchList, javafx.scene.layout.Priority.ALWAYS);
         dialog.getDialogPane().setContent(content);
 
-        var okButton = dialog.getDialogPane().lookupButton(ButtonType.OK);
+        Button okButton = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
         okButton.setDisable(true);
         branchList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) ->
                 okButton.setDisable(newValue == null));
+        branchList.setCellFactory(listView -> new ListCell<>() {
+            {
+                setOnMouseClicked(event -> {
+                    if (event.getClickCount() == 2 && !isEmpty()) {
+                        listView.getSelectionModel().select(getItem());
+                        okButton.fire();
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : item);
+            }
+        });
         dialog.setResultConverter(button -> button == ButtonType.OK
                 ? branchList.getSelectionModel().getSelectedItem() : null);
 

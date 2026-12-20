@@ -83,6 +83,7 @@
 - `CHANGE` の候補は各 BranchInfo の local branch と remote branch から remote prefix `remotes/{remote}/` を除いた名前を合わせ、current branch を除外する。`DELETE_LOCAL` は local branch、`DELETE_REMOTE` は remote branch を候補にする。
 - いずれの selection type でも、Branch タブ用チェック状態が true の全リポジトリの候補の積集合を表示する。チェック済みリポジトリがない場合は候補を空にする。
 - filter TextField に入力された文字列を含むブランチだけを ListView に表示する。OK は行が選択されるまで無効とし、選択されたブランチ名を返す。Cancel は空の Optional を返す。
+- ListView の候補行をダブルクリックした場合、その行を選択して OK を押した時と同じように確定する。
 - 保存済みの座標・サイズを表示前に設定する。矩形が未保存の場合の既定サイズは幅 640、高さ 480 とする。閉じる際に現在の矩形を `BranchSelectionDialog.rectangle` に記録する。
 
 ## 設定
@@ -101,7 +102,8 @@
 - `MainWindowTest.start()` は `src/test/sandbox` を作業ディレクトリとして `bash build-test-01.sh` を実行してから設定ファイルを読み込む。スクリプトは `test-01` を削除・再生成し、ローカル Git リポジトリと untracked files、`develop` ブランチを作る。
 - MainWindowTest は Status の untracked file 表示、リポジトリチェックの切り替え、Branch タブでの `develop` 表示、外部 `git branch -d develop` と Refresh 後に行が消えることを確認する。
 - BranchNameInputDialogTest は owner Stage を用意してダイアログに owner として渡す。AppConfig に矩形を事前設定し、ダイアログを表示して Cancel で閉じる。表示中の owner と座標、および閉じた後に AppConfig に記録された X・Y が設定値と一致することを確認する。ドラッグ操作は行わない。
-- BranchSelectionDialogTest は owner Stage と候補ブランチを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
+- BranchSelectionDialogBooter は owner Stage と候補ブランチを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
+- BranchSelectionDialogInteractionTest は候補行をダブルクリックし、選択したブランチ名が返ることを確認する。
 - BranchSelectionDialogCandidatesTest は selection type ごとの候補抽出、checked な全リポジトリとの積集合、未チェックリポジトリの除外、checked がない場合に候補が空になることを確認する。
 - 非同期 Git 結果やウィンドウ表示は、TestFX の操作と待機を使ってから確認する。画面表示と OS ウィンドウマネージャーを必要とするテストは GUI を利用できる環境で実行する。
 
