@@ -18,6 +18,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.text.Font;
@@ -52,9 +53,10 @@ public class MainWindowController {
     @FXML private TableColumn<StatusInfo, String> statusFileColumn;
     @FXML private TableColumn<StatusInfo, String> statusRepositoryColumn;
     @FXML private Tab BranchPane;
-    @FXML private TableView<BranchInfo> BranchTable;
+    @FXML private TableView<BranchInfo> branchTable;
     @FXML private TableColumn<BranchInfo, String> branchRepositoryColumn;
     @FXML private TableColumn<BranchInfo, String> currentBranchColumn;
+    @FXML private TextField branchFilterTextField;
 
     private Path selectedDirectory;
     private AppConfig.Settings settings;
@@ -138,8 +140,9 @@ public class MainWindowController {
             }
         });
         currentBranchColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getCurrentBranch()));
-        BranchTable.setItems(FXCollections.observableArrayList(branchInfoList));
-        BranchTable.setPlaceholder(new Label("Branch information will appear here"));
+        branchFilterTextField.textProperty().addListener((observable, oldValue, newValue) -> updateBranchColumnVisibility());
+        branchTable.setItems(FXCollections.observableArrayList(branchInfoList));
+        branchTable.setPlaceholder(new Label("Branch information will appear here"));
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             branchMenu.setVisible(newTab == BranchPane);
@@ -188,7 +191,7 @@ public class MainWindowController {
     }
 
     TableView<BranchInfo> getBranchTable() {
-        return BranchTable;
+        return branchTable;
     }
 
     List<Double> getStatusColumnWidths() {
@@ -271,7 +274,7 @@ public class MainWindowController {
             String repositoryName = repository.getDirectory();
             Path directory = selectedDirectory.resolve(repositoryName).normalize();
             runningBranchRepositories.add(repositoryName);
-            BranchTable.refresh();
+            branchTable.refresh();
             gitThread.execute(directory, List.of("git", "branch", "-a"))
                     .whenComplete((result, error) -> Platform.runLater(() -> {
                         if (generation != branchGeneration) return;
@@ -400,7 +403,7 @@ public class MainWindowController {
     }
 
     private void showCheckedBranches() {
-        if (BranchTable == null) return;
+        if (branchTable == null) return;
         Map<String, BranchInfo> cachedBranches = new HashMap<>();
         for (BranchInfo info : branchInfoList) {
             cachedBranches.put(info.getRepository(), info);
@@ -412,16 +415,16 @@ public class MainWindowController {
             if (info != null) visibleBranches.add(info);
         }
         rebuildBranchColumns(visibleBranches);
-        BranchTable.setItems(FXCollections.observableArrayList(visibleBranches));
-        if (!BranchTable.getSortOrder().isEmpty()) {
-            BranchTable.sort();
+        branchTable.setItems(FXCollections.observableArrayList(visibleBranches));
+        if (!branchTable.getSortOrder().isEmpty()) {
+            branchTable.sort();
         }
-        BranchTable.refresh();
+        branchTable.refresh();
     }
 
     private void rebuildBranchColumns(List<BranchInfo> infos) {
-        if (BranchTable == null) return;
-        while (BranchTable.getColumns().size() > 2) BranchTable.getColumns().remove(2);
+        if (branchTable == null) return;
+        while (branchTable.getColumns().size() > 2) branchTable.getColumns().remove(2);
         java.util.TreeSet<String> localBranches = new java.util.TreeSet<>();
         java.util.TreeSet<String> remoteBranches = new java.util.TreeSet<>();
         for (BranchInfo info : infos) {
@@ -430,6 +433,18 @@ public class MainWindowController {
         }
         for (String branch : localBranches) addBranchColumn(branch);
         for (String branch : remoteBranches) addBranchColumn(branch);
+        updateBranchColumnVisibility();
+    }
+
+    private void updateBranchColumnVisibility() {
+        if (branchTable == null || branchFilterTextField == null) return;
+        String filter = branchFilterTextField.getText();
+        if (filter == null) filter = "";
+        for (int i = 2; i < branchTable.getColumns().size(); i++) {
+            TableColumn<BranchInfo, ?> column = branchTable.getColumns().get(i);
+            String branch = (String) column.getUserData();
+            column.setVisible(filter.isEmpty() || branch.contains(filter));
+        }
     }
 
     private void addBranchColumn(String branch) {
@@ -441,7 +456,7 @@ public class MainWindowController {
             boolean present = info.getOtherBranchList().contains(branch) || info.getRemoteBranchList().contains(branch);
             return new ReadOnlyStringWrapper(present ? branch : "");
         });
-        BranchTable.getColumns().add(column);
+        branchTable.getColumns().add(column);
     }
 
     private void loadStatusesIfNeeded() {
