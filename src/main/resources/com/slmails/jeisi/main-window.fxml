@@ -5,6 +5,12 @@
     <top>
         <MenuBar>
             <menus>
+                <Menu text="Repository">
+                    <items>
+                        <MenuItem text="Change directory ..." onAction="#chooseDirectory"/>
+                        <MenuItem text="Check selection" onAction="#checkSelection"/>
+                    </items>
+                </Menu>
                 <Menu fx:id="branchMenu" text="Branch" visible="false">
                     <items>
                         <MenuItem fx:id="checkoutNewBranchMenuItem" text="git checkout -b ..." onAction="#checkoutNewBranch"/>
@@ -18,9 +24,10 @@
     <center>
         <SplitPane dividerPositions="0.34" styleClass="main-split">
             <VBox styleClass="panel" spacing="2" minWidth="220">
-              <ToolBar>
-                <Button text="Change directory" onAction="#chooseDirectory" styleClass="secondary-button"/>
-              </ToolBar>
+                <ToolBar>
+                    <Button text="Change directory" onAction="#chooseDirectory"/>
+                    <Button text="Check selection" onAction="#checkSelection"/>
+                </ToolBar>
                 <TableView fx:id="RepositoriesListTable" VBox.vgrow="ALWAYS">
                     <columns>
                         <TableColumn fx:id="checkColumn" text="Chk" prefWidth="58" minWidth="58" sortable="false"/>

@@ -223,6 +223,16 @@ public class MainWindowController {
         }
     }
 
+    @FXML
+    private void checkSelection() {
+        List<RepositoryInfo> selectedRepositories = RepositoriesListTable.getSelectionModel().getSelectedItems();
+        for (RepositoryInfo repository : repositoriesList) {
+            repository.setChecked(activeTabKey(), selectedRepositories.contains(repository));
+        }
+        RepositoriesListTable.refresh();
+        refreshActiveTabView(detailsTabPane.getSelectionModel().getSelectedItem());
+    }
+
     private void updateWindowTitle() {
         if (RepositoriesListTable.getScene() != null
                 && RepositoriesListTable.getScene().getWindow() instanceof Stage stage) {
