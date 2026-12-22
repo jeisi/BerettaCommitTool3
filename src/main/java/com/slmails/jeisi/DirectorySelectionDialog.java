@@ -15,7 +15,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.io.File;
@@ -144,17 +143,9 @@ public final class DirectorySelectionDialog {
             dialog.setWidth(640);
             dialog.setHeight(480);
         }
-        Stage[] dialogStage = new Stage[1];
-        dialog.setOnShown(event -> {
-            Window window = dialog.getDialogPane().getScene().getWindow();
-            if (window instanceof Stage stage) dialogStage[0] = stage;
-        });
         dialog.setOnHiding(event -> {
-            Stage stage = dialogStage[0];
-            if (stage != null) {
-                appConfig.setWindowRectangle(WINDOW_NAME,
-                        stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
-            }
+            appConfig.setWindowRectangle(WINDOW_NAME,
+                    dialog.getX(), dialog.getY(), dialog.getWidth(), dialog.getHeight());
             appConfig.setRegisteredDirectories(directories);
         });
         return dialog.showAndWait();

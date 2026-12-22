@@ -9,7 +9,6 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.controlsfx.control.textfield.AutoCompletionBinding;
 import org.controlsfx.control.textfield.TextFields;
@@ -81,11 +80,8 @@ public final class BranchNameInputDialog {
         }
         dialog.setOnHiding(event -> {
             autoCompletion.dispose();
-            Window window = dialog.getDialogPane().getScene().getWindow();
-            if (window instanceof Stage stage) {
-                appConfig.setWindowRectangle(WINDOW_NAME,
-                        stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
-            }
+            appConfig.setWindowRectangle(WINDOW_NAME,
+                    dialog.getX(), dialog.getY(), dialog.getWidth(), dialog.getHeight());
         });
 
         return dialog;

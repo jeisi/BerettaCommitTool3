@@ -15,7 +15,6 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.util.ArrayList;
@@ -105,13 +104,8 @@ public final class BranchSelectionDialog {
             dialog.setWidth(640);
             dialog.setHeight(480);
         }
-        dialog.setOnHiding(event -> {
-            Window window = dialog.getDialogPane().getScene().getWindow();
-            if (window instanceof Stage stage) {
-                appConfig.setWindowRectangle(WINDOW_NAME,
-                        stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
-            }
-        });
+        dialog.setOnHiding(event -> appConfig.setWindowRectangle(WINDOW_NAME,
+                dialog.getX(), dialog.getY(), dialog.getWidth(), dialog.getHeight()));
         return dialog;
     }
 
