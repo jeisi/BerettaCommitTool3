@@ -108,6 +108,43 @@ final public class AppConfig {
                 ((Number) rectangle.get(3)).doubleValue());
     }
 
+    public List<Path> getRegisteredDirectories(Path currentDirectory) {
+        List<Path> directories = new ArrayList<>();
+        Object value = settings.get("registeredDirectories");
+        if (value instanceof List<?> configuredDirectories) {
+            for (Object item : configuredDirectories) {
+                if (item instanceof String directory && !directory.isBlank()) {
+                    try {
+                        Path path = Path.of(directory).toAbsolutePath().normalize();
+                        if (Files.isDirectory(path) && !directories.contains(path)) directories.add(path);
+                    } catch (RuntimeException ignored) {
+                        // Ignore invalid saved paths.
+                    }
+                }
+            }
+        }
+        if (currentDirectory == null && settings.get("currentDirectory") instanceof String configuredCurrent) {
+            try {
+                currentDirectory = Path.of(configuredCurrent);
+            } catch (RuntimeException ignored) {
+                // Ignore an invalid saved current directory.
+            }
+        }
+        if (currentDirectory != null) {
+            Path current = currentDirectory.toAbsolutePath().normalize();
+            if (Files.isDirectory(current)) {
+                directories.remove(current);
+                directories.add(0, current);
+            }
+        }
+        return List.copyOf(directories);
+    }
+
+    public void setRegisteredDirectories(List<Path> directories) {
+        settings.put("registeredDirectories", directories.stream()
+                .map(path -> path.toAbsolutePath().normalize().toString()).toList());
+    }
+
     void save(Path directory,
               List<Double> statusColumnWidths) throws IOException {
         if (configFile == null) {

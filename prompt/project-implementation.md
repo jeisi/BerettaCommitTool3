@@ -88,12 +88,21 @@
 - ListView の候補行をダブルクリックした場合、その行を選択して OK を押した時と同じように確定する。
 - 保存済みの座標・サイズを表示前に設定する。矩形が未保存の場合の既定サイズは幅 640、高さ 480 とする。閉じる際に現在の矩形を `BranchSelectionDialog.rectangle` に記録する。
 
+## DirectorySelectionDialog
+
+- `DirectorySelectionDialog` は `AppConfig` と owner の `Window` をコンストラクタで受け取る。owner または AppConfig が null の場合は例外を投げる。
+- ListView に AppConfig に登録された既存ディレクトリを表示する。`alphabetical order` は ASCII 順、`sort by newest` は直近に選択したディレクトリが先頭となる順にする。既定の並びは `sort by newest` とする。
+- `新規` はディレクトリ選択ダイアログを開き、選択されたディレクトリを一覧の先頭に登録して選択後、OK と同様に確定する。`削除` は選択行を一覧から削除する。
+- ListView の選択がない時は OK と `削除` を無効にする。行のダブルクリックは OK と同じ処理を行う。Cancel は空の Optional を返す。
+- 選択結果は Optional の Path として返す。確定したディレクトリを登録一覧の先頭に移動し、閉じる時に登録一覧と `DirectorySelectionDialog.rectangle` を AppConfig に記録する。
+- メインウィンドウの Change directory 操作はこのダイアログを使う。登録ディレクトリ一覧は `registeredDirectories` 設定キーに保存する。
+
 ## 設定
 
 - 通常起動の設定ファイルは Unix 系では `~/.config/BerettaCommitTool3/config.txt`、Windows では `~/AppData/BerettaCommitTool3/config.txt`。
 - `AppConfig` は設定ファイルの Path を持つインスタンスとし、読み込みと保存に同じインスタンスを使う。起動引数 `--config-file <path>` があれば指定ファイルを使い、なければ OS ごとの既定パスを使う。
 - YAML は `SafeConstructor` で読み込む。不在・不正・読み込み不能時は既定値を使い、保存時は親ディレクトリを作る。
-- YAML には `currentDirectory`、`statusColumnWidths`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ブランチ名ダイアログ名は `BranchNameInputDialog`、ブランチ選択ダイアログ名は `BranchSelectionDialog`。
+- YAML には `currentDirectory`、`registeredDirectories`、`statusColumnWidths`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ディレクトリ選択ダイアログ名は `DirectorySelectionDialog`、ブランチ名ダイアログ名は `BranchNameInputDialog`、ブランチ選択ダイアログ名は `BranchSelectionDialog`。
 - `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。StatusTable の列幅は配列形式。
 - `AppConfig(null)` はファイル I/O を行わないインメモリー設定として使用できる。テストなどで `setWindowRectangle` / `getWindowRectangle` のみを使う。null の設定先に `save` しようとすると IOException になる。
 - AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。各ダイアログの矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
@@ -105,6 +114,7 @@
 - MainWindowTest は Status の untracked file 表示、リポジトリチェックの切り替え、Branch タブでの `develop` 表示、外部 `git branch -d develop` と Refresh 後に行が消えることを確認する。
 - BranchNameInputDialogTest は owner Stage を用意してダイアログに owner として渡す。AppConfig に矩形を事前設定し、ダイアログを表示して Cancel で閉じる。表示中の owner と座標、および閉じた後に AppConfig に記録された X・Y が設定値と一致することを確認する。ドラッグ操作は行わない。
 - BranchSelectionDialogBooter は owner Stage と候補ブランチを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
+- DirectorySelectionDialogBooter は owner Stage と複数の登録ディレクトリを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
 - BranchSelectionDialogInteractionTest は候補行をダブルクリックし、選択したブランチ名が返ることを確認する。
 - BranchSelectionDialogCandidatesTest は selection type ごとの候補抽出、checked な全リポジトリとの積集合、未チェックリポジトリの除外、checked がない場合に候補が空になることを確認する。
 - 非同期 Git 結果やウィンドウ表示は、TestFX の操作と待機を使ってから確認する。画面表示と OS ウィンドウマネージャーを必要とするテストは GUI を利用できる環境で実行する。

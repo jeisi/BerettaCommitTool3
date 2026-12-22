@@ -23,11 +23,9 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -210,17 +208,13 @@ public class MainWindowController {
 
     @FXML
     private void chooseDirectory() {
-        DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle("Choose a directory");
-        chooser.setInitialDirectory(selectedDirectory.toFile().isDirectory()
-                ? selectedDirectory.toFile() : new File(System.getProperty("user.home")));
         Window window = RepositoriesListTable.getScene().getWindow();
-        File directory = chooser.showDialog(window);
-        if (directory != null) {
-            selectedDirectory = directory.toPath();
+        Optional<Path> directory = new DirectorySelectionDialog(appConfig, window).showAndWait();
+        directory.ifPresent(path -> {
+            selectedDirectory = path;
             updateWindowTitle();
             refreshRepositories();
-        }
+        });
     }
 
     @FXML
