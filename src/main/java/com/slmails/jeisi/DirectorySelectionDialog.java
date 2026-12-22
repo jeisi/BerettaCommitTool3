@@ -23,20 +23,33 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 
 public final class DirectorySelectionDialog {
     static final String WINDOW_NAME = "DirectorySelectionDialog";
 
     private final AppConfig appConfig;
     private final Window owner;
+    private final BiFunction<Window, Path, File> directoryChooser;
     private final List<Path> directories;
 
     public DirectorySelectionDialog(AppConfig appConfig, Window owner) {
+        this(appConfig, owner, (dialogOwner, initial) -> {
+            DirectoryChooser chooser = new DirectoryChooser();
+            chooser.setTitle("Choose a directory");
+            if (initial != null && initial.toFile().isDirectory()) chooser.setInitialDirectory(initial.toFile());
+            return chooser.showDialog(dialogOwner);
+        });
+    }
+
+    DirectorySelectionDialog(AppConfig appConfig, Window owner, BiFunction<Window, Path, File> directoryChooser) {
         if (appConfig == null) throw new IllegalArgumentException("appConfig must not be null");
         if (owner == null) throw new IllegalArgumentException("owner must not be null");
+        if (directoryChooser == null) throw new IllegalArgumentException("directoryChooser must not be null");
         this.appConfig = appConfig;
         this.owner = owner;
-        this.directories = new ArrayList<>(appConfig.getRegisteredDirectories(null));
+        this.directoryChooser = directoryChooser;
+        this.directories = new ArrayList<>(appConfig.getRegisteredDirectories());
     }
 
     public Optional<Path> showAndWait() {
@@ -106,12 +119,9 @@ public final class DirectorySelectionDialog {
             }
         });
         newButton.setOnAction(event -> {
-            DirectoryChooser chooser = new DirectoryChooser();
-            chooser.setTitle("Choose a directory");
             Path selected = directoryList.getSelectionModel().getSelectedItem();
             Path initial = selected != null ? selected : directories.isEmpty() ? null : directories.get(0);
-            if (initial != null && initial.toFile().isDirectory()) chooser.setInitialDirectory(initial.toFile());
-            File chosen = chooser.showDialog(owner);
+            File chosen = directoryChooser.apply(owner, initial);
             if (chosen != null) {
                 Path path = chosen.toPath().toAbsolutePath().normalize();
                 directories.remove(path);
