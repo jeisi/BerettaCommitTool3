@@ -11,6 +11,12 @@
                         <MenuItem text="Check selection" onAction="#checkSelection"/>
                     </items>
                 </Menu>
+                <Menu fx:id="statusMenu" text="Status">
+                    <items>
+                        <MenuItem text="git add &lt;selected files&gt;" disable="true"/>
+                        <MenuItem text="git restore &lt;selected files&gt;" disable="true"/>
+                    </items>
+                </Menu>
                 <Menu fx:id="branchMenu" text="Branch" visible="false">
                     <items>
                         <MenuItem fx:id="checkoutNewBranchMenuItem" text="git checkout -b ..." onAction="#checkoutNewBranch"/>
@@ -23,7 +29,7 @@
     </top>
     <center>
         <SplitPane dividerPositions="0.34" styleClass="main-split">
-            <VBox styleClass="panel" spacing="2" minWidth="220">
+            <VBox spacing="2" minWidth="220">
                 <ToolBar>
                     <Button text="Change directory" onAction="#chooseDirectory"/>
                     <Button text="Check selection" onAction="#checkSelection"/>
@@ -37,12 +43,22 @@
             </VBox>
             <TabPane fx:id="detailsTabPane" styleClass="details-tabs" tabClosingPolicy="UNAVAILABLE">
                 <Tab fx:id="StatusPane" text="Status">
-                    <VBox styleClass="tab-content" spacing="2">
+                    <VBox spacing="2">
                         <ToolBar>
-                            <Button text="Refresh" onAction="#refreshStatuses" styleClass="secondary-button"/>
-                            <Button fx:id="commitButton" text="commit" onAction="#commit" styleClass="primary-button"/>
+                            <Button text="Refresh" onAction="#refreshStatuses"/>
+                            <Button fx:id="commitButton" text="commit" onAction="#commit"/>
+                            <Button fx:id="addStatusButton" text="+" visible="false" managed="false">
+                                <tooltip>
+                                    <Tooltip text="git add &lt;selected files&gt;"/>
+                                </tooltip>
+                            </Button>
+                            <Button fx:id="restoreStatusButton" text="-" visible="false" managed="false">
+                                <tooltip>
+                                    <Tooltip text="git restore &lt;selected files&gt;"/>
+                                </tooltip>
+                            </Button>
                         </ToolBar>
-                        <TableView fx:id="StatusTable" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="statusTable" VBox.vgrow="ALWAYS">
                             <columns>
                                 <TableColumn fx:id="statusXColumn" text="X" prefWidth="24" minWidth="24"/>
                                 <TableColumn fx:id="statusYColumn" text="Y" prefWidth="24" minWidth="24"/>

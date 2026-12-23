@@ -8,8 +8,10 @@ import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
@@ -38,14 +40,20 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 public class MainWindowController {
+    private static final Set<Character> ADDABLE_STATUS_Y = Set.of('M', 'D', '?', '!');
+    private static final Set<Character> RESTORABLE_STATUS_X = Set.of('M', 'A', 'D');
+
     @FXML private TableView<RepositoryInfo> RepositoriesListTable;
     @FXML private TableColumn<RepositoryInfo, Boolean> checkColumn;
     @FXML private TableColumn<RepositoryInfo, String> repositoryColumn;
     @FXML private TabPane detailsTabPane;
+    @FXML private Menu statusMenu;
     @FXML private Menu branchMenu;
     @FXML private MenuItem checkoutNewBranchMenuItem;
     @FXML private Tab StatusPane;
-    @FXML private TableView<StatusInfo> StatusTable;
+    @FXML private Button addStatusButton;
+    @FXML private Button restoreStatusButton;
+    @FXML private TableView<StatusInfo> statusTable;
     @FXML private TableColumn<StatusInfo, String> statusXColumn;
     @FXML private TableColumn<StatusInfo, String> statusYColumn;
     @FXML private TableColumn<StatusInfo, String> statusFileColumn;
@@ -126,7 +134,13 @@ public class MainWindowController {
         statusYColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(cell.getValue().getY())));
         statusFileColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getFile()));
         statusRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
-        StatusTable.setPlaceholder(new Label("Select a repository to view its status"));
+        statusTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        statusTable.getSelectionModel().getSelectedItems().addListener(
+                (ListChangeListener<StatusInfo>) change -> updateStatusActionButtons());
+        statusTable.setPlaceholder(new Label("Select a repository to view its status"));
+        addStatusButton.managedProperty().bind(addStatusButton.visibleProperty());
+        restoreStatusButton.managedProperty().bind(restoreStatusButton.visibleProperty());
+        updateStatusActionButtons();
 
         branchRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
         branchRepositoryColumn.setCellFactory(column -> new TableCell<>() {
@@ -143,6 +157,7 @@ public class MainWindowController {
         branchTable.setPlaceholder(new Label("Branch information will appear here"));
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
+            statusMenu.setVisible(newTab == StatusPane);
             branchMenu.setVisible(newTab == BranchPane);
             RepositoriesListTable.refresh();
             refreshActiveTabView(newTab);
@@ -185,7 +200,15 @@ public class MainWindowController {
     }
 
     TableView<StatusInfo> getStatusTable() {
-        return StatusTable;
+        return statusTable;
+    }
+
+    Button getAddStatusButton() {
+        return addStatusButton;
+    }
+
+    Button getRestoreStatusButton() {
+        return restoreStatusButton;
     }
 
     TableView<BranchInfo> getBranchTable() {
@@ -193,15 +216,15 @@ public class MainWindowController {
     }
 
     List<Double> getStatusColumnWidths() {
-        return StatusTable.getColumns().stream().map(TableColumn::getWidth).toList();
+        return statusTable.getColumns().stream().map(TableColumn::getWidth).toList();
     }
 
     void applyStatusColumnWidths(List<Double> widths) {
-        int count = Math.min(widths.size(), StatusTable.getColumns().size());
+        int count = Math.min(widths.size(), statusTable.getColumns().size());
         for (int index = 0; index < count; index++) {
             double width = widths.get(index);
             if (Double.isFinite(width) && width > 0) {
-                StatusTable.getColumns().get(index).setPrefWidth(width);
+                statusTable.getColumns().get(index).setPrefWidth(width);
             }
         }
     }
@@ -523,7 +546,20 @@ public class MainWindowController {
             ArrayList<StatusInfo> infos = statusInfoMap.get(repository.getDirectory());
             if (infos != null) selectedStatuses.addAll(infos);
         }
-        StatusTable.setItems(FXCollections.observableArrayList(selectedStatuses));
+        statusTable.setItems(FXCollections.observableArrayList(selectedStatuses));
+        updateStatusActionButtons();
+    }
+
+    private void updateStatusActionButtons() {
+        if (addStatusButton == null || restoreStatusButton == null) return;
+        List<StatusInfo> selected = statusTable.getSelectionModel().getSelectedItems();
+        boolean hasSelection = !selected.isEmpty();
+        boolean canAdd = hasSelection && selected.stream()
+                .allMatch(item -> item != null && ADDABLE_STATUS_Y.contains(item.getY()));
+        boolean canRestore = hasSelection && selected.stream()
+                .allMatch(item -> item != null && RESTORABLE_STATUS_X.contains(item.getX()));
+        addStatusButton.setVisible(canAdd);
+        restoreStatusButton.setVisible(canRestore);
     }
 
     @FXML
