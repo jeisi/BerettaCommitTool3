@@ -50,6 +50,8 @@ public class MainWindowController {
     @FXML private Menu statusMenu;
     @FXML private Menu branchMenu;
     @FXML private MenuItem checkoutNewBranchMenuItem;
+    @FXML private MenuItem addStatusMenuItem;
+    @FXML private MenuItem restoreStatusMenuItem;
     @FXML private Tab StatusPane;
     @FXML private Button addStatusButton;
     @FXML private Button restoreStatusButton;
@@ -560,6 +562,8 @@ public class MainWindowController {
                 .allMatch(item -> item != null && RESTORABLE_STATUS_X.contains(item.getX()));
         addStatusButton.setVisible(canAdd);
         restoreStatusButton.setVisible(canRestore);
+        addStatusMenuItem.setDisable(!canAdd);
+        restoreStatusMenuItem.setDisable(!canRestore);
     }
 
     @FXML
