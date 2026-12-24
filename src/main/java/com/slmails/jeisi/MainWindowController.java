@@ -132,10 +132,12 @@ public class MainWindowController {
             }
         });
         RepositoriesListTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-        statusXColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(cell.getValue().getX())));
-        statusYColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(cell.getValue().getY())));
-        statusFileColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getFile()));
-        statusRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
+        statusXColumn.setCellValueFactory(cell -> cell.getValue().xProperty());
+        statusYColumn.setCellValueFactory(cell -> cell.getValue().yProperty());
+        statusFileColumn.setCellValueFactory(cell -> cell.getValue().fileProperty());
+        statusRepositoryColumn.setCellValueFactory(cell -> cell.getValue().repositoryProperty());
+        statusXColumn.setCellFactory(column -> centeredStatusCell());
+        statusYColumn.setCellFactory(column -> centeredStatusCell());
         statusTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         statusTable.getSelectionModel().getSelectedItems().addListener(
                 (ListChangeListener<StatusInfo>) change -> updateStatusActionButtons());
@@ -564,6 +566,51 @@ public class MainWindowController {
         restoreStatusButton.setVisible(canRestore);
         addStatusMenuItem.setDisable(!canAdd);
         restoreStatusMenuItem.setDisable(!canRestore);
+    }
+
+    private TableCell<StatusInfo, String> centeredStatusCell() {
+        TableCell<StatusInfo, String> cell = new TableCell<>() {
+            @Override protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty ? null : value);
+            }
+        };
+        cell.getStyleClass().add("status-center-cell");
+        return cell;
+    }
+
+    @FXML
+    private void addSelectedStatus() {
+        List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
+        if (selected.size() != 1) return;
+
+        StatusInfo status = selected.get(0);
+        String repositoryName = status.getRepository();
+        Path directory = selectedDirectory.resolve(repositoryName).normalize();
+        String file = status.getFile();
+        gitThread.execute(directory, List.of("git", "add", "--", file))
+                .whenComplete((addResult, addError) -> {
+                    if (addError != null || addResult.exitCode() != 0) {
+                        Platform.runLater(() -> showMessage("Git add failed", repositoryName + ":\n" +
+                                (addError == null ? addResult.output() : addError.getMessage())));
+                        return;
+                    }
+                    gitThread.execute(directory, List.of("git", "status", "-s", "--", file))
+                            .whenComplete((statusResult, statusError) -> Platform.runLater(() -> {
+                                if (statusError != null || statusResult.exitCode() != 0) {
+                                    showMessage("Git status failed", repositoryName + ":\n" +
+                                            (statusError == null ? statusResult.output() : statusError.getMessage()));
+                                    return;
+                                }
+                                for (String line : statusResult.output().split("\\R")) {
+                                    if (line.length() >= 3) {
+                                        status.update(String.valueOf(line.charAt(0)), String.valueOf(line.charAt(1)), line.substring(3));
+                                        updateStatusActionButtons();
+                                        break;
+                                    }
+                                }
+                            }));
+                });
     }
 
     @FXML

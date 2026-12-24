@@ -32,3 +32,4 @@
 .details-tabs .tab:selected .tab-label { -fx-text-fill: #315ee8; }
 /* .tab-content { -fx-padding: 2; -fx-background-color: white; } */
 .empty-state { -fx-text-fill: #8a94a7; -fx-font-size: 13px; }
+.status-center-cell { -fx-alignment: CENTER; }
