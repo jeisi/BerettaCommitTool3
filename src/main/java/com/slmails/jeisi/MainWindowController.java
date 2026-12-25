@@ -595,22 +595,35 @@ public class MainWindowController {
                                 (addError == null ? addResult.output() : addError.getMessage())));
                         return;
                     }
-                    gitThread.execute(directory, List.of("git", "status", "-s", "--untracked-files=all", "--", file))
-                            .whenComplete((statusResult, statusError) -> Platform.runLater(() -> {
-                                if (statusError != null || statusResult.exitCode() != 0) {
-                                    showMessage("Git status failed", repositoryName + ":\n" +
-                                            (statusError == null ? statusResult.output() : statusError.getMessage()));
-                                    return;
-                                }
-                                for (String line : statusResult.output().split("\\R")) {
-                                    if (line.length() >= 3) {
-                                        status.update(String.valueOf(line.charAt(0)), String.valueOf(line.charAt(1)), line.substring(3));
-                                        updateStatusActionButtons();
-                                        break;
-                                    }
-                                }
-                            }));
+                    updateStatus(directory, file, repositoryName, status);
                 });
+    }
+
+    private void updateStatus(Path directory, String file, String repositoryName, StatusInfo status) {
+        gitThread.execute(directory, List.of("git", "status", "-s", "--untracked-files=all", "--", file))
+                .whenComplete((statusResult, statusError) -> Platform.runLater(() -> {
+                    if (statusError != null || statusResult.exitCode() != 0) {
+                        showMessage("Git status failed", repositoryName + ":\n" +
+                                (statusError == null ? statusResult.output() : statusError.getMessage()));
+                        return;
+                    }
+                    boolean statusFound = false;
+                    for (String line : statusResult.output().split("\\R")) {
+                        if (line.length() >= 3) {
+                            status.update(String.valueOf(line.charAt(0)), String.valueOf(line.charAt(1)), line.substring(3));
+                            statusFound = true;
+                            updateStatusActionButtons();
+                            break;
+                        }
+                    }
+                    if (!statusFound) {
+                        ArrayList<StatusInfo> cachedStatuses = statusInfoMap.get(repositoryName);
+                        if (cachedStatuses != null) cachedStatuses.remove(status);
+                        statusTable.getItems().remove(status);
+                        RepositoriesListTable.refresh();    // repositoryColumn の表示件数更新のため。
+                        updateStatusActionButtons();
+                    }
+                }));
     }
 
     @FXML
