@@ -1,9 +1,12 @@
 package com.slmails.jeisi;
 
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,9 +18,14 @@ public final class GitThread {
     private final ConcurrentMap<Path, ThreadInfo> threadsByDirectory = new ConcurrentHashMap<>();
 
     public CompletableFuture<GitResult> execute(Path directory, List<String> command) {
+        return execute(directory, command, ignored -> { });
+    }
+
+    public CompletableFuture<GitResult> execute(Path directory, List<String> command,
+                                                Consumer<String> outputLineConsumer) {
         Path normalizedDirectory = directory.toAbsolutePath().normalize();
         ThreadInfo info = threadsByDirectory.computeIfAbsent(normalizedDirectory, ThreadInfo::new);
-        return info.submit(command);
+        return info.submit(command, outputLineConsumer);
     }
 
     public record GitResult(int exitCode, String output) {
@@ -35,9 +43,9 @@ public final class GitThread {
             this.thread.start();
         }
 
-        private CompletableFuture<GitResult> submit(List<String> command) {
+        private CompletableFuture<GitResult> submit(List<String> command, Consumer<String> outputLineConsumer) {
             CompletableFuture<GitResult> result = new CompletableFuture<>();
-            commands.add(new CommandTask(List.copyOf(command), result));
+            commands.add(new CommandTask(List.copyOf(command), result, outputLineConsumer));
             return result;
         }
 
@@ -58,9 +66,17 @@ public final class GitThread {
                         .directory(directory.toFile())
                         .redirectErrorStream(true)
                         .start();
-                String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                StringBuilder output = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        output.append(line).append(System.lineSeparator());
+                        task.outputLineConsumer().accept(line);
+                    }
+                }
                 int exitCode = process.waitFor();
-                task.result().complete(new GitResult(exitCode, output));
+                task.result().complete(new GitResult(exitCode, output.toString()));
             } catch (IOException exception) {
                 task.result().completeExceptionally(exception);
             } catch (InterruptedException exception) {
@@ -72,6 +88,7 @@ public final class GitThread {
         }
     }
 
-    private record CommandTask(List<String> command, CompletableFuture<GitResult> result) {
+    private record CommandTask(List<String> command, CompletableFuture<GitResult> result,
+                               Consumer<String> outputLineConsumer) {
     }
 }

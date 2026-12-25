@@ -26,6 +26,11 @@ public final class ProgressModel {
     public DoubleProperty progressProperty() { return progress; }
     public double getProgress() { return progress.get(); }
     public void setProgress(double value) { progress.set(value); }
+    public void setCurrentValue(int currentValue) {
+        int boundedValue = Math.max(0, Math.min(currentValue, maxValue));
+        countText.set(boundedValue + " / " + maxValue);
+        progress.set((double) boundedValue / maxValue);
+    }
     public String getTitle() { return title; }
     public StringProperty countTextProperty() { return countText; }
     public String getCountText() { return countText.get(); }

@@ -48,8 +48,7 @@ class ProgressWindowBooter {
                     }
                     if (completed[index] < model.getMaxValue()) {
                         completed[index]++;
-                        model.setProgress((double) completed[index] / model.getMaxValue());
-                        model.setCountText(completed[index] + " / " + model.getMaxValue());
+                        model.setCurrentValue(completed[index]);
                     }
                 }
             }));

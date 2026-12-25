@@ -84,6 +84,10 @@ public final class ProgressWindow extends Stage {
         return listView.getItems();
     }
 
+    public void setCancelEnabled(boolean enabled) {
+        cancelButton.setDisable(!enabled);
+    }
+
     private void requestCancel() {
         if (cancelRequested) return;
         cancelRequested = true;

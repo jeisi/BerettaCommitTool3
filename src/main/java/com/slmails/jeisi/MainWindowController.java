@@ -4,6 +4,8 @@ import com.slmails.jeisi.branch.BranchInfo;
 import com.slmails.jeisi.branch.BranchNameInputDialog;
 import com.slmails.jeisi.branch.BranchSelectionDialog;
 import com.slmails.jeisi.branch.BranchSelectionType;
+import com.slmails.jeisi.progress.ProgressModel;
+import com.slmails.jeisi.progress.ProgressWindow;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -33,6 +35,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -582,7 +585,11 @@ public class MainWindowController {
     @FXML
     private void addSelectedStatus() {
         List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
-        if (selected.size() != 1) return;
+        if (selected.isEmpty()) return;
+        if (selected.size() > 1) {
+            addMultipleStatuses(selected);
+            return;
+        }
 
         StatusInfo status = selected.get(0);
         String repositoryName = status.getRepository();
@@ -597,6 +604,54 @@ public class MainWindowController {
                     }
                     updateStatus(directory, file, repositoryName, status);
                 });
+    }
+
+    private void addMultipleStatuses(List<StatusInfo> selected) {
+        Map<String, List<StatusInfo>> statusesByRepository = new LinkedHashMap<>();
+        for (StatusInfo status : selected) {
+            statusesByRepository.computeIfAbsent(status.getRepository(), ignored -> new ArrayList<>()).add(status);
+        }
+
+        ProgressWindow progressWindow = new ProgressWindow(appConfig, statusTable.getScene().getWindow());
+        progressWindow.setTitle("Adding files to Git index");
+        progressWindow.setCancelEnabled(false);
+        Map<String, ProgressModel> progressByRepository = new LinkedHashMap<>();
+        for (Map.Entry<String, List<StatusInfo>> entry : statusesByRepository.entrySet()) {
+            List<StatusInfo> statuses = entry.getValue();
+            String title = "git add " + statuses.get(0).getFile() + (statuses.size() > 1 ? " ..." : "");
+            ProgressModel progress = new ProgressModel(statuses.size(), title);
+            progressWindow.getItems().add(progress);
+            progressByRepository.put(entry.getKey(), progress);
+        }
+
+        progressWindow.show();
+        for (Map.Entry<String, List<StatusInfo>> entry : statusesByRepository.entrySet()) {
+            String repositoryName = entry.getKey();
+            List<StatusInfo> statuses = entry.getValue();
+            ProgressModel progress = progressByRepository.get(repositoryName);
+            Path directory = selectedDirectory.resolve(repositoryName).normalize();
+            List<String> files = statuses.stream().map(StatusInfo::getFile).toList();
+            ArrayList<String> command = new ArrayList<>(List.of("git", "add", "-v", "--"));
+            command.addAll(files);
+            int[] completedFiles = {0};
+
+            gitThread.execute(directory, command, outputLine -> {
+                if (!outputLine.startsWith("add ")) return;
+                Platform.runLater(() -> {
+                    completedFiles[0] = Math.min(completedFiles[0] + 1, progress.getMaxValue());
+                    progress.setCurrentValue(completedFiles[0]);
+                });
+            }).whenComplete((result, error) -> Platform.runLater(() -> {
+                if (error != null || result.exitCode() != 0) {
+                    showMessage("Git add failed", repositoryName + ":\n" +
+                            (error == null ? result.output() : error.getMessage()));
+                }
+                progress.setCurrentValue(progress.getMaxValue());
+                for (StatusInfo status : statuses) {
+                    updateStatus(directory, status.getFile(), repositoryName, status);
+                }
+            }));
+        }
     }
 
     private void updateStatus(Path directory, String file, String repositoryName, StatusInfo status) {
