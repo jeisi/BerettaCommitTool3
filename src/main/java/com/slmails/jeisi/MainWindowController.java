@@ -602,7 +602,7 @@ public class MainWindowController {
                                 (addError == null ? addResult.output() : addError.getMessage())));
                         return;
                     }
-                    updateStatus(directory, file, repositoryName, status);
+                    updateStatus(directory, repositoryName, List.of(status));
                 });
     }
 
@@ -647,37 +647,45 @@ public class MainWindowController {
                             (error == null ? result.output() : error.getMessage()));
                 }
                 progress.setCurrentValue(progress.getMaxValue());
-                for (StatusInfo status : statuses) {
-                    updateStatus(directory, status.getFile(), repositoryName, status);
-                }
+                updateStatus(directory, repositoryName, statuses);
             }));
         }
     }
 
-    private void updateStatus(Path directory, String file, String repositoryName, StatusInfo status) {
-        gitThread.execute(directory, List.of("git", "status", "-s", "--untracked-files=all", "--", file))
+    private void updateStatus(Path directory, String repositoryName, List<StatusInfo> statuses) {
+        List<String> files = statuses.stream().map(StatusInfo::getFile).distinct().toList();
+        ArrayList<String> command = new ArrayList<>(List.of("git", "status", "-s", "--untracked-files=all", "--"));
+        command.addAll(files);
+        gitThread.execute(directory, command)
                 .whenComplete((statusResult, statusError) -> Platform.runLater(() -> {
                     if (statusError != null || statusResult.exitCode() != 0) {
                         showMessage("Git status failed", repositoryName + ":\n" +
                                 (statusError == null ? statusResult.output() : statusError.getMessage()));
                         return;
                     }
-                    boolean statusFound = false;
+                    Map<String, StatusInfo> statusesByFile = new HashMap<>();
+                    for (StatusInfo status : statuses) statusesByFile.put(status.getFile(), status);
+                    Set<String> foundFiles = new HashSet<>();
                     for (String line : statusResult.output().split("\\R")) {
                         if (line.length() >= 3) {
-                            status.update(String.valueOf(line.charAt(0)), String.valueOf(line.charAt(1)), line.substring(3));
-                            statusFound = true;
-                            updateStatusActionButtons();
-                            break;
+                            String file = line.substring(3);
+                            StatusInfo status = statusesByFile.get(file);
+                            if (status != null) {
+                                status.update(String.valueOf(line.charAt(0)), String.valueOf(line.charAt(1)), file);
+                                foundFiles.add(file);
+                            }
                         }
                     }
-                    if (!statusFound) {
+                    List<StatusInfo> cleanStatuses = statuses.stream()
+                            .filter(status -> !foundFiles.contains(status.getFile()))
+                            .toList();
+                    if (!cleanStatuses.isEmpty()) {
                         ArrayList<StatusInfo> cachedStatuses = statusInfoMap.get(repositoryName);
-                        if (cachedStatuses != null) cachedStatuses.remove(status);
-                        statusTable.getItems().remove(status);
+                        if (cachedStatuses != null) cachedStatuses.removeAll(cleanStatuses);
+                        statusTable.getItems().removeAll(cleanStatuses);
                         RepositoriesListTable.refresh();    // repositoryColumn の表示件数更新のため。
-                        updateStatusActionButtons();
                     }
+                    updateStatusActionButtons();
                 }));
     }
 
