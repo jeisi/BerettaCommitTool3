@@ -7,5 +7,6 @@ module com.slmails.jeisi {
     opens com.slmails.jeisi to javafx.fxml;
     exports com.slmails.jeisi;
     exports com.slmails.jeisi.branch;
+    exports com.slmails.jeisi.progress;
     opens com.slmails.jeisi.branch to javafx.fxml;
 }
