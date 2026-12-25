@@ -41,10 +41,34 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MainWindowController {
     private static final Set<Character> ADDABLE_STATUS_Y = Set.of('M', 'D', '?', '!');
     private static final Set<Character> RESTORABLE_STATUS_X = Set.of('M', 'A', 'D');
+
+    private enum StatusOperation {
+        ADD("git add", "Git add failed", List.of("git", "add"), List.of("git", "add", "-v"), "add "),
+        RESTORE_STAGED("git restore --staged", "Git restore failed",
+                List.of("git", "restore", "--staged"),
+                List.of("git", "restore", "--staged", "--progress"), "Updating files:");
+
+        private final String displayName;
+        private final String failureTitle;
+        private final List<String> singleCommand;
+        private final List<String> multipleCommand;
+        private final String progressOutputPrefix;
+
+        StatusOperation(String displayName, String failureTitle, List<String> singleCommand,
+                        List<String> multipleCommand, String progressOutputPrefix) {
+            this.displayName = displayName;
+            this.failureTitle = failureTitle;
+            this.singleCommand = singleCommand;
+            this.multipleCommand = multipleCommand;
+            this.progressOutputPrefix = progressOutputPrefix;
+        }
+    }
 
     @FXML private TableView<RepositoryInfo> RepositoriesListTable;
     @FXML private TableColumn<RepositoryInfo, Boolean> checkColumn;
@@ -584,41 +608,39 @@ public class MainWindowController {
 
     @FXML
     private void addSelectedStatus() {
-        List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
-        if (selected.isEmpty()) return;
-        if (selected.size() > 1) {
-            addMultipleStatuses(selected);
-            return;
-        }
-
-        StatusInfo status = selected.get(0);
-        String repositoryName = status.getRepository();
-        Path directory = selectedDirectory.resolve(repositoryName).normalize();
-        String file = status.getFile();
-        gitThread.execute(directory, List.of("git", "add", "--", file))
-                .whenComplete((addResult, addError) -> {
-                    if (addError != null || addResult.exitCode() != 0) {
-                        Platform.runLater(() -> showMessage("Git add failed", repositoryName + ":\n" +
-                                (addError == null ? addResult.output() : addError.getMessage())));
-                        return;
-                    }
-                    updateStatus(directory, repositoryName, List.of(status));
-                });
+        runSelectedStatusOperation(StatusOperation.ADD);
     }
 
-    private void addMultipleStatuses(List<StatusInfo> selected) {
+    @FXML
+    private void restoreSelectedStatus() {
+        runSelectedStatusOperation(StatusOperation.RESTORE_STAGED);
+    }
+
+    private void runSelectedStatusOperation(StatusOperation operation) {
+        List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
+        if (selected.isEmpty()) return;
+        if (selected.size() == 1) {
+            runStatusOperation(operation, selected.get(0).getRepository(), List.of(selected.get(0)), false, null);
+        } else {
+            runMultipleStatusOperations(operation, selected);
+        }
+    }
+
+    private void runMultipleStatusOperations(StatusOperation operation, List<StatusInfo> selected) {
         Map<String, List<StatusInfo>> statusesByRepository = new LinkedHashMap<>();
         for (StatusInfo status : selected) {
             statusesByRepository.computeIfAbsent(status.getRepository(), ignored -> new ArrayList<>()).add(status);
         }
 
         ProgressWindow progressWindow = new ProgressWindow(appConfig, statusTable.getScene().getWindow());
-        progressWindow.setTitle("Adding files to Git index");
+        progressWindow.setTitle(operation == StatusOperation.ADD
+                ? "Adding files to Git index" : "Restoring files from Git index");
         progressWindow.setCancelEnabled(false);
         Map<String, ProgressModel> progressByRepository = new LinkedHashMap<>();
         for (Map.Entry<String, List<StatusInfo>> entry : statusesByRepository.entrySet()) {
             List<StatusInfo> statuses = entry.getValue();
-            String title = "git add " + statuses.get(0).getFile() + (statuses.size() > 1 ? " ..." : "");
+            String title = operation.displayName + " " + statuses.get(0).getFile()
+                    + (statuses.size() > 1 ? " ..." : "");
             ProgressModel progress = new ProgressModel(statuses.size(), title);
             progressWindow.getItems().add(progress);
             progressByRepository.put(entry.getKey(), progress);
@@ -629,27 +651,55 @@ public class MainWindowController {
             String repositoryName = entry.getKey();
             List<StatusInfo> statuses = entry.getValue();
             ProgressModel progress = progressByRepository.get(repositoryName);
-            Path directory = selectedDirectory.resolve(repositoryName).normalize();
-            List<String> files = statuses.stream().map(StatusInfo::getFile).toList();
-            ArrayList<String> command = new ArrayList<>(List.of("git", "add", "-v", "--"));
-            command.addAll(files);
-            int[] completedFiles = {0};
+            runStatusOperation(operation, repositoryName, statuses, true, progress);
+        }
+    }
 
-            gitThread.execute(directory, command, outputLine -> {
-                if (!outputLine.startsWith("add ")) return;
+    private void runStatusOperation(StatusOperation operation, String repositoryName, List<StatusInfo> statuses,
+                                    boolean showProgress, ProgressModel progress) {
+        Path directory = selectedDirectory.resolve(repositoryName).normalize();
+        ArrayList<String> command = new ArrayList<>(showProgress
+                ? operation.multipleCommand : operation.singleCommand);
+        command.add("--");
+        statuses.stream().map(StatusInfo::getFile).forEach(command::add);
+
+        int[] completedFiles = {0};
+        gitThread.execute(directory, command, outputLine -> {
+            if (!showProgress || !outputLine.startsWith(operation.progressOutputPrefix)) return;
+            if (operation == StatusOperation.ADD) {
                 Platform.runLater(() -> {
                     completedFiles[0] = Math.min(completedFiles[0] + 1, progress.getMaxValue());
                     progress.setCurrentValue(completedFiles[0]);
                 });
-            }).whenComplete((result, error) -> Platform.runLater(() -> {
-                if (error != null || result.exitCode() != 0) {
-                    showMessage("Git add failed", repositoryName + ":\n" +
-                            (error == null ? result.output() : error.getMessage()));
+            } else {
+                int currentValue = parseRestoreProgress(outputLine, progress.getMaxValue());
+                if (currentValue >= 0) {
+                    Platform.runLater(() -> progress.setCurrentValue(currentValue));
                 }
-                progress.setCurrentValue(progress.getMaxValue());
-                updateStatus(directory, repositoryName, statuses);
-            }));
+            }
+        }).whenComplete((result, error) -> Platform.runLater(() -> {
+            if (error != null || result.exitCode() != 0) {
+                showMessage(operation.failureTitle, repositoryName + ":\n" +
+                        (error == null ? result.output() : error.getMessage()));
+            }
+            if (showProgress) progress.setCurrentValue(progress.getMaxValue());
+            updateStatus(directory, repositoryName, statuses);
+        }));
+    }
+
+    private int parseRestoreProgress(String outputLine, int maxValue) {
+        Matcher itemCount = Pattern.compile("\\((\\d+)/(\\d+)\\)").matcher(outputLine);
+        if (itemCount.find()) {
+            int completed = Integer.parseInt(itemCount.group(1));
+            int total = Integer.parseInt(itemCount.group(2));
+            if (total > 0) return (int) Math.round((double) completed * maxValue / total);
         }
+        Matcher percent = Pattern.compile("(\\d+)%").matcher(outputLine);
+        if (percent.find()) {
+            int completedPercent = Integer.parseInt(percent.group(1));
+            return (int) Math.round((double) completedPercent * maxValue / 100);
+        }
+        return -1;
     }
 
     private void updateStatus(Path directory, String repositoryName, List<StatusInfo> statuses) {

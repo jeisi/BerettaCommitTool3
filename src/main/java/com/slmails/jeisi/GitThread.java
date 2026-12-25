@@ -69,11 +69,27 @@ public final class GitThread {
                 StringBuilder output = new StringBuilder();
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        output.append(line).append(System.lineSeparator());
-                        task.outputLineConsumer().accept(line);
+                    StringBuilder line = new StringBuilder();
+                    boolean carriageReturnSeen = false;
+                    int character;
+                    while ((character = reader.read()) != -1) {
+                        if (character == '\r') {
+                            output.append('\r');
+                            task.outputLineConsumer().accept(line.toString());
+                            line.setLength(0);
+                            carriageReturnSeen = true;
+                        } else if (character == '\n') {
+                            output.append('\n');
+                            if (!carriageReturnSeen) task.outputLineConsumer().accept(line.toString());
+                            line.setLength(0);
+                            carriageReturnSeen = false;
+                        } else {
+                            output.append((char) character);
+                            line.append((char) character);
+                            carriageReturnSeen = false;
+                        }
                     }
+                    if (!line.isEmpty()) task.outputLineConsumer().accept(line.toString());
                 }
                 int exitCode = process.waitFor();
                 task.result().complete(new GitResult(exitCode, output.toString()));

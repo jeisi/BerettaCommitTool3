@@ -52,7 +52,7 @@
                                     <Tooltip text="git add &lt;selected files&gt;"/>
                                 </tooltip>
                             </Button>
-                            <Button fx:id="restoreStatusButton" text="-" visible="false" managed="false">
+                            <Button fx:id="restoreStatusButton" text="-" onAction="#restoreSelectedStatus" visible="false" managed="false">
                                 <tooltip>
                                     <Tooltip text="git restore --staged &lt;selected files&gt;"/>
                                 </tooltip>
