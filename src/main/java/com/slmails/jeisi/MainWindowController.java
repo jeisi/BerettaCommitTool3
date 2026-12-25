@@ -595,7 +595,7 @@ public class MainWindowController {
                                 (addError == null ? addResult.output() : addError.getMessage())));
                         return;
                     }
-                    gitThread.execute(directory, List.of("git", "status", "-s", "--", file))
+                    gitThread.execute(directory, List.of("git", "status", "-s", "--untracked-files=all", "--", file))
                             .whenComplete((statusResult, statusError) -> Platform.runLater(() -> {
                                 if (statusError != null || statusResult.exitCode() != 0) {
                                     showMessage("Git status failed", repositoryName + ":\n" +
