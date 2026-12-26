@@ -56,7 +56,7 @@ class MainWindowStatusButtonsTest {
 
         assertEquals("-", restoreButton.getText());
         assertNotNull(restoreButton.getTooltip());
-        assertEquals("git restore <selected files>", restoreButton.getTooltip().getText());
+        assertEquals("git restore --staged <selected files>", restoreButton.getTooltip().getText());
         assertFalse(restoreButton.isVisible());
         assertFalse(restoreButton.isManaged());
 
