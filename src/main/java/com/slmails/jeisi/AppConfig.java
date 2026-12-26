@@ -16,6 +16,7 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 final public class AppConfig {
+    private static final int COMMIT_MESSAGE_HISTORY_LIMIT = 20;
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
     private final Path configFile;
     private Map<String, Object> settings = new LinkedHashMap<>();
@@ -93,6 +94,30 @@ final public class AppConfig {
         r.add(width);
         r.add(height);
         settings.put(windowName + ".rectangle", r);
+    }
+
+    public List<String> getCommitMessageHistory() {
+        Object value = settings.get("commitMessageHistory");
+        if (!(value instanceof List<?> messages)) return List.of();
+        ArrayList<String> history = new ArrayList<>();
+        for (Object message : messages) {
+            if (message instanceof String text && !text.isBlank() && !history.contains(text)) {
+                history.add(text);
+                if (history.size() == COMMIT_MESSAGE_HISTORY_LIMIT) break;
+            }
+        }
+        return List.copyOf(history);
+    }
+
+    public void addCommitMessageHistory(String message) {
+        if (message == null || message.isBlank()) return;
+        ArrayList<String> history = new ArrayList<>(getCommitMessageHistory());
+        history.remove(message);
+        history.add(0, message);
+        if (history.size() > COMMIT_MESSAGE_HISTORY_LIMIT) {
+            history.subList(COMMIT_MESSAGE_HISTORY_LIMIT, history.size()).clear();
+        }
+        settings.put("commitMessageHistory", history);
     }
 
     public WindowRectangle getWindowRectangle(String windowName) {

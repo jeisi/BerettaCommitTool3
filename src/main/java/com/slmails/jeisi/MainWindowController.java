@@ -286,11 +286,11 @@ public class MainWindowController {
             if (Files.exists(repositoryListFile)) {
                 for (String directoryName : Files.readAllLines(repositoryListFile)) {
                     if (!directoryName.isBlank()) {
-                        repositoriesList.add(new RepositoryInfo(true, directoryName.trim()));
+                        repositoriesList.add(new RepositoryInfo(true, directoryName.trim(), selectedDirectory));
                     }
                 }
             } else {
-                repositoriesList.add(new RepositoryInfo(true, "."));
+                repositoriesList.add(new RepositoryInfo(true, ".", selectedDirectory));
             }
             RepositoriesListTable.setItems(FXCollections.observableArrayList(repositoriesList));
             if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
