@@ -31,6 +31,9 @@ class MainWindowStatusButtonsTest {
             if (type == MainWindowController.class) {
                 return new MainWindowController(new AppConfig(null));
             }
+            if (type == BranchTabController.class) {
+                return new BranchTabController();
+            }
             throw new IllegalArgumentException("Unsupported FXML controller: " + type.getName());
         });
         Scene scene = new Scene(loader.load(), 900, 600);

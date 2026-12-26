@@ -1,9 +1,6 @@
 package com.slmails.jeisi;
 
 import com.slmails.jeisi.branch.BranchInfo;
-import com.slmails.jeisi.branch.BranchNameInputDialog;
-import com.slmails.jeisi.branch.BranchSelectionDialog;
-import com.slmails.jeisi.branch.BranchSelectionType;
 import com.slmails.jeisi.progress.ProgressModel;
 import com.slmails.jeisi.progress.ProgressWindow;
 import javafx.application.Platform;
@@ -22,7 +19,6 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.text.Font;
@@ -76,7 +72,6 @@ public class MainWindowController {
     @FXML private TabPane detailsTabPane;
     @FXML private Menu statusMenu;
     @FXML private Menu branchMenu;
-    @FXML private MenuItem checkoutNewBranchMenuItem;
     @FXML private MenuItem addStatusMenuItem;
     @FXML private MenuItem restoreStatusMenuItem;
     @FXML private Tab StatusPane;
@@ -88,10 +83,7 @@ public class MainWindowController {
     @FXML private TableColumn<StatusInfo, String> statusFileColumn;
     @FXML private TableColumn<StatusInfo, String> statusRepositoryColumn;
     @FXML private Tab BranchPane;
-    @FXML private TableView<BranchInfo> branchTable;
-    @FXML private TableColumn<BranchInfo, String> branchRepositoryColumn;
-    @FXML private TableColumn<BranchInfo, String> currentBranchColumn;
-    @FXML private TextField branchFilterTextField;
+    @FXML private BranchTabController branchTabContentController;
 
     private Path selectedDirectory;
     private AppConfig.Settings settings;
@@ -99,13 +91,9 @@ public class MainWindowController {
     private final ArrayList<RepositoryInfo> repositoriesList = new ArrayList<>();
     private final HashMap<String, ArrayList<StatusInfo>> statusInfoMap = new HashMap<>();
     private final Set<String> runningRepositories = new HashSet<>();
-    private final Set<String> runningBranchRepositories = new HashSet<>();
-    private final ArrayList<BranchInfo> branchInfoList = new ArrayList<>();
     private final GitThread gitThread = new GitThread();
     private boolean statusInfoLoaded;
     private long statusGeneration;
-    private boolean branchInfoLoaded;
-    private long branchGeneration;
 
     public MainWindowController() {
         this(new AppConfig());
@@ -119,6 +107,7 @@ public class MainWindowController {
     private void initialize() {
         settings = appConfig.load();
         selectedDirectory = settings.currentDirectory();
+        branchTabContentController.configure(this);
 
         checkColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isChecked(activeTabKey())));
         checkColumn.setCellFactory(column -> new TableCell<>() {
@@ -173,20 +162,6 @@ public class MainWindowController {
         restoreStatusButton.managedProperty().bind(restoreStatusButton.visibleProperty());
         updateStatusActionButtons();
 
-        branchRepositoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getRepository()));
-        branchRepositoryColumn.setCellFactory(column -> new TableCell<>() {
-            @Override protected void updateItem(String value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty ? null : value);
-                setStyle(!empty && value != null && runningBranchRepositories.contains(value)
-                        ? "-fx-text-fill: #d9a400;" : "-fx-text-fill: black;");
-            }
-        });
-        currentBranchColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getCurrentBranch()));
-        branchFilterTextField.textProperty().addListener((observable, oldValue, newValue) -> updateBranchColumnVisibility());
-        branchTable.setItems(FXCollections.observableArrayList(branchInfoList));
-        branchTable.setPlaceholder(new Label("Branch information will appear here"));
-
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             statusMenu.setVisible(newTab == StatusPane);
             branchMenu.setVisible(newTab == BranchPane);
@@ -195,7 +170,7 @@ public class MainWindowController {
             if (newTab == StatusPane) {
                 loadStatusesIfNeeded();
             } else if (newTab == BranchPane) {
-                loadBranchesIfNeeded();
+                branchTabContentController.onTabSelected();
             }
         });
         branchMenu.setVisible(detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane);
@@ -214,7 +189,7 @@ public class MainWindowController {
         if (tab == StatusPane) {
             showCheckedStatuses();
         } else if (tab == BranchPane) {
-            showCheckedBranches();
+            branchTabContentController.refreshActiveView();
         }
     }
 
@@ -243,7 +218,17 @@ public class MainWindowController {
     }
 
     TableView<BranchInfo> getBranchTable() {
-        return branchTable;
+        return branchTabContentController.getBranchTable();
+    }
+
+    ArrayList<RepositoryInfo> getRepositoriesList() { return repositoriesList; }
+
+    AppConfig getAppConfig() { return appConfig; }
+
+    GitThread getGitThread() { return gitThread; }
+
+    boolean isBranchPaneSelected() {
+        return detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane;
     }
 
     List<Double> getStatusColumnWidths() {
@@ -294,10 +279,7 @@ public class MainWindowController {
         statusInfoMap.clear();
         runningRepositories.clear();
         statusInfoLoaded = false;
-        branchInfoLoaded = false;
-        branchInfoList.clear();
-        runningBranchRepositories.clear();
-        branchGeneration++;
+        branchTabContentController.repositoriesChanged();
         statusGeneration++;
         Path repositoryListFile = selectedDirectory.resolve(".git_repositories.lst");
         try {
@@ -311,11 +293,10 @@ public class MainWindowController {
                 repositoriesList.add(new RepositoryInfo(true, "."));
             }
             RepositoriesListTable.setItems(FXCollections.observableArrayList(repositoriesList));
-            showCheckedBranches();
             if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
                 loadStatusesIfNeeded();
             } else if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
-                loadBranchesIfNeeded();
+                branchTabContentController.onTabSelected();
             }
         } catch (Exception exception) {
             RepositoriesListTable.setItems(FXCollections.observableArrayList());
@@ -323,198 +304,19 @@ public class MainWindowController {
         }
     }
 
-    private void loadBranchesIfNeeded() {
-        if (branchInfoLoaded) return;
-        branchInfoLoaded = true;
-        long generation = branchGeneration;
-        for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked("Branch")) continue;
-            String repositoryName = repository.getDirectory();
-            Path directory = selectedDirectory.resolve(repositoryName).normalize();
-            runningBranchRepositories.add(repositoryName);
-            branchTable.refresh();
-            gitThread.execute(directory, List.of("git", "branch", "-a"))
-                    .whenComplete((result, error) -> Platform.runLater(() -> {
-                        if (generation != branchGeneration) return;
-                        runningBranchRepositories.remove(repositoryName);
-                        if (error == null && result.exitCode() == 0) {
-                            BranchInfo info = new BranchInfo(repositoryName);
-                            for (String line : result.output().split("\\R")) {
-                                if (line.matches("  .* -> .*")) continue;
-                                if (line.startsWith("* ")) {
-                                    info.setCurrentBranch(line.substring(2));
-                                } else if (line.startsWith("  remotes/")) {
-                                    info.getRemoteBranchList().add(line.substring(2));
-                                } else if (line.startsWith("  ")) {
-                                    info.getOtherBranchList().add(line.substring(2));
-                                }
-                            }
-                            for (RepositoryInfo repositoryInfo : repositoriesList) {
-                                if (repositoryInfo.getDirectory().equals(repositoryName)) {
-                                    repositoryInfo.setBranchInfo(info);
-                                    break;
-                                }
-                            }
-                            branchInfoList.removeIf(existing -> existing.getRepository().equals(repositoryName));
-                            branchInfoList.add(info);
-                        } else {
-                            showMessage("Git branch failed", repositoryName + ":\n" +
-                                    (error == null ? result.output() : error.getMessage()));
-                        }
-                        if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
-                            showCheckedBranches();
-                        }
-                    }));
-        }
-        if (detailsTabPane.getSelectionModel().getSelectedItem() == BranchPane) {
-            showCheckedBranches();
-        }
-    }
-
-    @FXML
-    private void refreshBranches() {
-        branchInfoLoaded = false;
-        branchGeneration++;
-        runningBranchRepositories.clear();
-        showCheckedBranches();
-        loadBranchesIfNeeded();
-    }
-
     @FXML
     private void checkoutNewBranch() {
-        Window owner = RepositoriesListTable.getScene() == null
-                ? null : RepositoriesListTable.getScene().getWindow();
-        Optional<String> branchName = new BranchNameInputDialog(repositoriesList, appConfig, owner).showAndWait();
-        if (branchName.isEmpty() || branchName.get().isBlank()) return;
-
-        String name = branchName.get();
-        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
-        for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked("Branch")) continue;
-            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
-            commands.add(gitThread.execute(directory, List.of("git", "checkout", "-b", name))
-                    .whenComplete((result, error) -> Platform.runLater(() -> {
-                        if (error != null || result.exitCode() != 0) {
-                            showMessage("Git checkout -b failed", repository.getDirectory() + ":\n" +
-                                    (error == null ? result.output() : error.getMessage()));
-                        }
-                    })));
-        }
-        if (!commands.isEmpty()) {
-            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
-                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
-        }
+        branchTabContentController.checkoutNewBranchFromMenu();
     }
 
     @FXML
     private void checkoutBranch() {
-        Window owner = RepositoriesListTable.getScene() == null
-                ? null : RepositoriesListTable.getScene().getWindow();
-        Optional<String> branchName = new BranchSelectionDialog(
-                repositoriesList, BranchSelectionType.CHANGE, appConfig, owner).showAndWait();
-        if (branchName.isEmpty()) return;
-
-        String name = branchName.get();
-        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
-        for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked("Branch")) continue;
-            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
-            commands.add(gitThread.execute(directory, List.of("git", "checkout", name))
-                    .whenComplete((result, error) -> Platform.runLater(() -> {
-                        if (error != null || result.exitCode() != 0) {
-                            showMessage("Git checkout failed", repository.getDirectory() + ":\n" +
-                                    (error == null ? result.output() : error.getMessage()));
-                        }
-                    })));
-        }
-        if (!commands.isEmpty()) {
-            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
-                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
-        }
+        branchTabContentController.checkoutBranchFromMenu();
     }
 
     @FXML
     private void deleteLocalBranch() {
-        Window owner = RepositoriesListTable.getScene() == null
-                ? null : RepositoriesListTable.getScene().getWindow();
-        Optional<String> branchName = new BranchSelectionDialog(
-                repositoriesList, BranchSelectionType.DELETE_LOCAL, appConfig, owner).showAndWait();
-        if (branchName.isEmpty()) return;
-
-        String name = branchName.get();
-        List<CompletableFuture<GitThread.GitResult>> commands = new ArrayList<>();
-        for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked("Branch")) continue;
-            Path directory = selectedDirectory.resolve(repository.getDirectory()).normalize();
-            commands.add(gitThread.execute(directory, List.of("git", "branch", "-d", name))
-                    .whenComplete((result, error) -> Platform.runLater(() -> {
-                        if (error != null || result.exitCode() != 0) {
-                            showMessage("Git branch -d failed", repository.getDirectory() + ":\n" +
-                                    (error == null ? result.output() : error.getMessage()));
-                        }
-                    })));
-        }
-        if (!commands.isEmpty()) {
-            CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
-                    .whenComplete((ignored, error) -> Platform.runLater(this::refreshBranches));
-        }
-    }
-
-    private void showCheckedBranches() {
-        if (branchTable == null) return;
-        Map<String, BranchInfo> cachedBranches = new HashMap<>();
-        for (BranchInfo info : branchInfoList) {
-            cachedBranches.put(info.getRepository(), info);
-        }
-        ArrayList<BranchInfo> visibleBranches = new ArrayList<>();
-        for (RepositoryInfo repository : repositoriesList) {
-            if (!repository.isChecked("Branch")) continue;
-            BranchInfo info = cachedBranches.get(repository.getDirectory());
-            if (info != null) visibleBranches.add(info);
-        }
-        rebuildBranchColumns(visibleBranches);
-        branchTable.setItems(FXCollections.observableArrayList(visibleBranches));
-        if (!branchTable.getSortOrder().isEmpty()) {
-            branchTable.sort();
-        }
-        branchTable.refresh();
-    }
-
-    private void rebuildBranchColumns(List<BranchInfo> infos) {
-        if (branchTable == null) return;
-        while (branchTable.getColumns().size() > 2) branchTable.getColumns().remove(2);
-        java.util.TreeSet<String> localBranches = new java.util.TreeSet<>();
-        java.util.TreeSet<String> remoteBranches = new java.util.TreeSet<>();
-        for (BranchInfo info : infos) {
-            localBranches.addAll(info.getOtherBranchList());
-            remoteBranches.addAll(info.getRemoteBranchList());
-        }
-        for (String branch : localBranches) addBranchColumn(branch);
-        for (String branch : remoteBranches) addBranchColumn(branch);
-        updateBranchColumnVisibility();
-    }
-
-    private void updateBranchColumnVisibility() {
-        if (branchTable == null || branchFilterTextField == null) return;
-        String filter = branchFilterTextField.getText();
-        if (filter == null) filter = "";
-        for (int i = 2; i < branchTable.getColumns().size(); i++) {
-            TableColumn<BranchInfo, ?> column = branchTable.getColumns().get(i);
-            String branch = (String) column.getUserData();
-            column.setVisible(filter.isEmpty() || branch.contains(filter));
-        }
-    }
-
-    private void addBranchColumn(String branch) {
-        TableColumn<BranchInfo, String> column = new TableColumn<>("Branch");
-        column.setPrefWidth(120);
-        column.setUserData(branch);
-        column.setCellValueFactory(cell -> {
-            BranchInfo info = cell.getValue();
-            boolean present = info.getOtherBranchList().contains(branch) || info.getRemoteBranchList().contains(branch);
-            return new ReadOnlyStringWrapper(present ? branch : "");
-        });
-        branchTable.getColumns().add(column);
+        branchTabContentController.deleteLocalBranchFromMenu();
     }
 
     private void loadStatusesIfNeeded() {
@@ -747,7 +549,7 @@ public class MainWindowController {
                 : selected + " repository/repositories selected. Commit integration is ready to be added.");
     }
 
-    private void showMessage(String title, String message) {
+    void showMessage(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);

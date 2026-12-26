@@ -23,6 +23,9 @@ public class App extends Application {
             if (type == MainWindowController.class) {
                 return new MainWindowController(appConfig);
             }
+            if (type == BranchTabController.class) {
+                return new BranchTabController();
+            }
             throw new IllegalArgumentException("Unsupported FXML controller: " + type.getName());
         });
         Scene scene = new Scene(loader.load(), 1100, 700);

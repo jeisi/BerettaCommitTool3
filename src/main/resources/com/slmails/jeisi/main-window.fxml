@@ -70,23 +70,7 @@
                 </Tab>
                 <Tab text="Sync"><VBox styleClass="tab-content"><Label text="Synchronization details will appear here." styleClass="empty-state"/></VBox></Tab>
                 <Tab fx:id="BranchPane" text="Branch">
-                    <VBox spacing="2">
-                        <ToolBar>
-                            <Button text="Refresh" onAction="#refreshBranches"/>
-                            <Button text="Create branch" onAction="#checkoutNewBranch"/>
-                            <Button text="Change branch" onAction="#checkoutBranch"/>
-                        </ToolBar>
-                        <TableView fx:id="branchTable" VBox.vgrow="ALWAYS">
-                            <columns>
-                                <TableColumn fx:id="branchRepositoryColumn" text="Repository" prefWidth="120"/>
-                                <TableColumn fx:id="currentBranchColumn" text="Current Branch" prefWidth="120"/>
-                            </columns>
-                        </TableView>
-                        <HBox style="-fx-spacing: 5; -fx-padding: 3 5 5 5; -fx-alignment: CENTER-LEFT">
-                            <Label text="filter:" />
-                            <TextField fx:id="branchFilterTextField" HBox.hgrow="ALWAYS"/>
-                        </HBox>
-                    </VBox>
+                    <fx:include fx:id="branchTabContent" source="branch-tab.fxml"/>
                 </Tab>
                 <Tab text="CharSet"><VBox styleClass="tab-content"><Label text="Character set details will appear here." styleClass="empty-state"/></VBox></Tab>
             </TabPane>
