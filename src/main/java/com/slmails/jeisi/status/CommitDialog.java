@@ -145,6 +145,7 @@ public final class CommitDialog {
         }
         dialog.setOnHiding(event -> appConfig.setWindowRectangle(WINDOW_NAME,
                 dialog.getX(), dialog.getY(), dialog.getWidth(), dialog.getHeight()));
+        dialog.setOnShown(event -> Platform.runLater(messageInput::requestFocus));
         return dialog.showAndWait();
     }
 
