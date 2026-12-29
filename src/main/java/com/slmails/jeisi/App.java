@@ -35,6 +35,7 @@ public class App extends Application {
         stage.setMinWidth(780);
         stage.setMinHeight(520);
         stage.setScene(scene);
+        controller.applyFontSize(appConfig.getPreferences().fontSize());
         WindowRectangle rectangle = appConfig.getWindowRectangle("MainWindow");
         if (rectangle != null) {
             stage.setX(rectangle.x());

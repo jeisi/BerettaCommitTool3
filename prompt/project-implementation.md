@@ -131,6 +131,9 @@
 - `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。`statusTable` の列幅は配列形式。
 - `AppConfig(null)` はファイル I/O を行わないインメモリー設定として使用できる。テストなどで `setWindowRectangle` / `getWindowRectangle` のみを使う。null の設定先に `save` しようとすると IOException になる。
 - AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。各ダイアログの矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
+- MenuBar の `Tool` メニューに `Preferences ...` を置く。Preference Dialog では Font サイズ、`git` / `gitk` / `winmerge` / `meld` / `p4merge` のパス、DiffTool と MergeTool の選択、マージ時のデフォルトコミットメッセージのコメント行を外す設定を編集する。OK で保存し Cancel では破棄する。
+- Font サイズの未設定時はアプリ既定のサイズを使う。選択肢は 8〜32 pt の 1 pt 刻みと 10.5 pt。ツールパスが空の候補は DiffTool / MergeTool の RadioButton を disable にする。
+- YAML には任意の `fontSize`、`gitPath` / `gitkPath` / `winmergePath` / `meldPath` / `p4mergePath`、`diffTool`、`mergeTool`、`removeMergeMessageComments` を保存する。マージ処理が追加された際にコメント行設定を適用する。
 
 ## TestFX と sandbox
 

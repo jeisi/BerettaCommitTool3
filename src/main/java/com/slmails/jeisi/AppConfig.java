@@ -156,6 +156,39 @@ final public class AppConfig {
                 .map(path -> path.toAbsolutePath().normalize().toString()).toList());
     }
 
+    public Preferences getPreferences() {
+        Double fontSize = number(settings.get("fontSize"));
+        Map<String, String> toolPaths = new LinkedHashMap<>();
+        for (String tool : List.of("git", "gitk", "winmerge", "meld", "p4merge")) {
+            Object configuredPath = settings.get(tool + "Path");
+            toolPaths.put(tool, configuredPath instanceof String path ? path : "");
+        }
+        Object diffTool = settings.get("diffTool");
+        Object mergeTool = settings.get("mergeTool");
+        return new Preferences(fontSize, toolPaths,
+                diffTool instanceof String value ? value : "",
+                mergeTool instanceof String value ? value : "",
+                Boolean.TRUE.equals(settings.get("removeMergeMessageComments")));
+    }
+
+    public void setPreferences(Preferences preferences) {
+        if (preferences == null) throw new IllegalArgumentException("preferences must not be null");
+        if (preferences.fontSize() == null) settings.remove("fontSize");
+        else settings.put("fontSize", preferences.fontSize());
+        preferences.toolPaths().forEach((tool, path) -> settings.put(tool + "Path", path));
+        settings.put("diffTool", preferences.diffTool());
+        settings.put("mergeTool", preferences.mergeTool());
+        settings.put("removeMergeMessageComments", preferences.removeMergeMessageComments());
+    }
+
+    public record Preferences(Double fontSize, Map<String, String> toolPaths,
+                              String diffTool, String mergeTool,
+                              boolean removeMergeMessageComments) {
+        public Preferences {
+            toolPaths = Map.copyOf(toolPaths);
+        }
+    }
+
     void save(Path directory,
               List<Double> statusColumnWidths) throws IOException {
         if (configFile == null) {

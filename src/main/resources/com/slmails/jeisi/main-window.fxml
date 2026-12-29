@@ -11,6 +11,11 @@
                         <MenuItem text="Check selection" onAction="#checkSelection"/>
                     </items>
                 </Menu>
+                <Menu text="Tool">
+                    <items>
+                        <MenuItem text="Preferences ..." onAction="#showPreferences"/>
+                    </items>
+                </Menu>
                 <Menu fx:id="statusMenu" text="Status">
                     <items>
                         <MenuItem fx:id="refreshStatusMenuItem" text="Refresh"

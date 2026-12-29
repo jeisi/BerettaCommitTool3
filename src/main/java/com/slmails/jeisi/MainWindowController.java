@@ -16,6 +16,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -29,6 +30,7 @@ import javafx.stage.Window;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -184,6 +186,31 @@ public class MainWindowController {
         if (detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane) {
             loadStatusesIfNeeded();
         }
+    }
+
+    @FXML
+    private void showPreferences() {
+        Window owner = RepositoriesListTable.getScene().getWindow();
+        new PreferenceDialog(appConfig.getPreferences(), owner).showAndWait().ifPresent(preferences -> {
+            appConfig.setPreferences(preferences);
+            applyFontSize(preferences.fontSize());
+            try {
+                appConfig.save(selectedDirectory, getStatusColumnWidths());
+            } catch (IOException exception) {
+                Alert alert = new Alert(AlertType.ERROR);
+                alert.initOwner(owner);
+                alert.setTitle("Unable to save preferences");
+                alert.setHeaderText(null);
+                alert.setContentText(exception.getMessage());
+                alert.showAndWait();
+            }
+        });
+    }
+
+    void applyFontSize(Double fontSize) {
+        if (RepositoriesListTable == null || RepositoriesListTable.getScene() == null) return;
+        RepositoriesListTable.getScene().getRoot().setStyle(
+                fontSize == null ? "" : "-fx-font-size: " + fontSize + "pt;");
     }
 
     private String activeTabKey() {
