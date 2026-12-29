@@ -50,13 +50,13 @@ class MainWindowStatusButtonsTest {
 
         assertEquals("+", addButton.getText());
         assertNotNull(addButton.getTooltip());
-        assertEquals("git add <selected files>", addButton.getTooltip().getText());
+        assertEquals("git add <selected file(s)>", addButton.getTooltip().getText());
         assertFalse(addButton.isVisible());
         assertFalse(addButton.isManaged());
 
         assertEquals("-", restoreButton.getText());
         assertNotNull(restoreButton.getTooltip());
-        assertEquals("git restore --staged <selected files>", restoreButton.getTooltip().getText());
+        assertEquals("git restore --staged <selected file(s)>", restoreButton.getTooltip().getText());
         assertFalse(restoreButton.isVisible());
         assertFalse(restoreButton.isManaged());
 

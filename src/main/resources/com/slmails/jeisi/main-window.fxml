@@ -14,9 +14,9 @@
                 <Menu fx:id="statusMenu" text="Status">
                     <items>
                         <MenuItem fx:id="commitMenuItem" text="commit" onAction="#commit" accelerator="Alt+C"/>
-                        <MenuItem fx:id="addStatusMenuItem" text="git add &lt;selected files&gt;"
+                        <MenuItem fx:id="addStatusMenuItem" text="git add &lt;selected file(s)&gt;"
                                   onAction="#addSelectedStatus" accelerator="Alt+A" disable="true"/>
-                        <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected files&gt;" disable="true"/>
+                        <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected file(s)&gt;" disable="true"/>
                     </items>
                 </Menu>
                 <Menu fx:id="branchMenu" text="Branch" visible="false">
@@ -51,12 +51,12 @@
                             <Button fx:id="commitButton" text="commit" onAction="#commit"/>
                             <Button fx:id="addStatusButton" text="+" onAction="#addSelectedStatus" visible="false" managed="false">
                                 <tooltip>
-                                    <Tooltip text="git add &lt;selected files&gt;"/>
+                                    <Tooltip text="git add &lt;selected file(s)&gt;"/>
                                 </tooltip>
                             </Button>
                             <Button fx:id="restoreStatusButton" text="-" onAction="#restoreSelectedStatus" visible="false" managed="false">
                                 <tooltip>
-                                    <Tooltip text="git restore --staged &lt;selected files&gt;"/>
+                                    <Tooltip text="git restore --staged &lt;selected file(s)&gt;"/>
                                 </tooltip>
                             </Button>
                         </ToolBar>
