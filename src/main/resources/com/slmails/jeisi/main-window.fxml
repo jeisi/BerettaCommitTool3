@@ -16,7 +16,8 @@
                         <MenuItem fx:id="commitMenuItem" text="commit" onAction="#commit" accelerator="Alt+C"/>
                         <MenuItem fx:id="addStatusMenuItem" text="git add &lt;selected file(s)&gt;"
                                   onAction="#addSelectedStatus" accelerator="Alt+A" disable="true"/>
-                        <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected file(s)&gt;" disable="true"/>
+                        <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected file(s)&gt;"
+                                  onAction="#restoreSelectedStatus" accelerator="Alt+R" disable="true"/>
                     </items>
                 </Menu>
                 <Menu fx:id="branchMenu" text="Branch" visible="false">
