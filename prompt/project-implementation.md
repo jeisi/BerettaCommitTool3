@@ -7,7 +7,7 @@
 - Java 25、JavaFX 27 のデスクトップ GUI アプリ。Maven 座標は `com.slmails.jeisi:BerettaCommitTool3`。
 - 起動クラスは `com.slmails.jeisi.App`。画面構造は FXML、デザインは CSS に記述する。
 - JUnit 5 と TestFX でテストする。SnakeYAML は `SafeConstructor` を使って設定を読み込む。ControlsFX 11.2.7 の AutoComplete TextField を使用する。
-- 基本の Java package は `com.slmails.jeisi` とし、ブランチ関連のモデル・ダイアログ・selection type は `com.slmails.jeisi.branch` に配置する。標準 Maven の `src/main/java`、`src/main/resources`、`src/test/java` 配下に配置する。
+- 基本の Java package は `com.slmails.jeisi` とし、ブランチ関連のモデル・ダイアログ・selection type は `com.slmails.jeisi.branch`、進捗 UI は `com.slmails.jeisi.progress`、コミット UI は `com.slmails.jeisi.status` に配置する。Branch タブのコントローラーは `com.slmails.jeisi.BranchTabController` とする。標準 Maven の `src/main/java`、`src/main/resources`、`src/test/java` 配下に配置する。
 - Java のフィールド・ローカル変数は lowerCamelCase にする。既存 FXML `fx:id` は互換性を保つ。
 
 ## メインウィンドウ
@@ -16,7 +16,9 @@
 - `BorderPane` の上部に `MenuBar`、中央に `SplitPane` を置く。左にリポジトリ一覧、右に `TabPane` を配置する。
 - 左ペインは `VBox` とし、上部の `ToolBar` に `Change directory` ボタンを置き、その下に id `RepositoriesListTable` の TableView を配置する。列は `Chk` と `Repository`。
 - 右側のタブは `Status`（id: `StatusPane`）、`Sync`、`Branch`（id: `BranchPane`）、`CharSet`。
-- Status タブ上部の `ToolBar` に `Refresh` と `commit` ボタンを配置する。Branch タブ上部の `ToolBar` には `Refresh`、`Create branch`、`Change branch` ボタンを配置する。
+- Status タブ上部の `ToolBar` に `Refresh`、`commit`、`+`、`-` ボタンを配置する。Branch タブの内容は `branch-tab.fxml` に分け、`MainWindowController` から `fx:include` する。Branch タブ上部には `Refresh`、`Create branch`、`Change branch` ボタンを配置する。
+- Status Menu の項目は `Refresh`、`commit`、`git add <selected file(s)>`、`git restore --staged <selected file(s)>` の順とし、それぞれ Status タブの対応処理を呼ぶ。アクセラレータは `Refresh`: F5、`commit`: Alt+C、`git add`: Alt+A、`git restore --staged`: Alt+R。Status Menu は Status タブ選択中のみ表示し、Refresh / add / restore の MenuItem も Status タブ以外では disable にする。
+- `Refresh` MenuItem と Refresh Button は同じ Status 再取得処理を使う。`commit` MenuItem と Button は同じ CommitDialog 処理を使う。add / restore MenuItem と Button も各々同じ処理を使う。
 - `MenuBar` の `Branch` メニューは初期状態で非表示にする。Branch タブ選択中は表示し、それ以外のタブでは非表示にする。
 - 選択後に入力ダイアログなど追加操作が必要な MenuItem の text は末尾を `...` にする。Branch メニューには `git checkout -b ...`、`git checkout ...`、`git branch -d ...` の MenuItem をこの順に配置する。
 - `git checkout -b ...` が選択されたら `BranchNameInputDialog` でブランチ名を入力させ、Branch タブ用チェック状態が true のリポジトリで `git checkout -b {ブランチ名}` を実行する。
@@ -26,7 +28,7 @@
 
 ## リポジトリ一覧とモデル
 
-- コントローラーは `ArrayList<RepositoryInfo> repositoriesList` を保持する。`RepositoryInfo` は `String directory`、タブ名ごとの `checked` 状態、および取得済みの場合に `BranchInfo` を保持する。
+- コントローラーは `ArrayList<RepositoryInfo> repositoriesList` を保持する。`RepositoryInfo` は `String directory`、選択ディレクトリ基準の絶対 `Path fullPath`、タブ名ごとの `checked` 状態、および取得済みの場合に `BranchInfo` を保持する。`setDirectory` 時は fullPath も再計算する。
 - `BranchInfo` は `String repository`、`String currentBranch`、`ArrayList<String> otherBranchList`、`ArrayList<String> remoteBranchList` を持つ。
 - 起動時、選択ディレクトリ変更時、一覧更新時に `{選択ディレクトリ}/.git_repositories.lst` を読む。
 - ファイルの各非空行から `checked=true` の `RepositoryInfo` を作成し、行の値を `directory` にする。ファイルがなければ `checked=true`, `directory="."` の項目を1件作る。
@@ -41,22 +43,29 @@
 - 呼び出し側は実行ディレクトリと Git コマンドの引数リストを渡し、非同期実行を依頼する。
 - 異なるディレクトリのコマンドは並行実行する。同じディレクトリのコマンドはキューに登録し、先行コマンド終了後に順番に実行する。同一ディレクトリでコマンドを同時実行しない。
 - シェル文字列ではなく引数リストでプロセスを起動し、終了コードと統合された標準出力・標準エラーを呼び出し元へ返す。
+- 出力行通知を指定できる overload を持つ。通知は改行または carriage return ごとに行われるため、通常出力と Git の TTY 非依存進捗出力を処理できる。
 - 非同期処理の結果による UI 更新は JavaFX Application Thread 上で行う。
 
 ## Status タブ
 
-- `StatusPane` に id `StatusTable` の TableView を置く。列は `X`、`Y`、`File`、`Repository`。初期幅は順に 24、24、120、60。
-- `StatusInfo` は `char x`, `char y`, `String file`, `String repository` を持つ。コントローラーは `HashMap<String, ArrayList<StatusInfo>> statusInfoMap` を持ち、キーは `RepositoryInfo.directory`。
+- `StatusPane` に fx:id `statusTable` の TableView を置く。列は `X`、`Y`、`File`、`Repository`。初期幅は順に 24、24、120、60。X/Y 列のセル内容は中央寄せする。
+- `StatusInfo` は `StringProperty x`, `StringProperty y`, `StringProperty file`, `StringProperty repository` を持つ。X/Y の既存 character getter も提供する。TableColumn はプロパティを直接参照し、個別プロパティ更新時に行全体を refresh しない。コントローラーは `HashMap<String, ArrayList<StatusInfo>> statusInfoMap` を持ち、キーは `RepositoryInfo.directory`。
 - Status タブ上部の `Refresh` は Status キャッシュを無効化して再取得する。Status タブが選択された時、まだ取得していなければ全リポジトリで `git status -s` を非同期実行する。
 - 各出力行の1文字目を X、2文字目を Y、4文字目以降を file とする。repository はリポジトリの directory とする。
 - 実行中は該当リポジトリの Repository 列を黄色にし、完了後に黒へ戻す。
-- Status タブ用のチェック状態が true のリポジトリの結果を `StatusTable` に統合表示する。チェック状態を切り替えたら Status タブがアクティブな場合に表示を即時更新する。非アクティブな場合は、タブがアクティブになった時に表示を更新する。
+- Status タブ用のチェック状態が true のリポジトリの結果を `statusTable` に統合表示する。チェック状態を切り替えたら Status タブがアクティブな場合に表示を即時更新する。非アクティブな場合は、タブがアクティブになった時に表示を更新する。`statusTable` は複数行選択を可能にする。
 - 未チェックのリポジトリの結果も取得してキャッシュし、チェック時に表示できるようにする。取得完了後はチェック済みリポジトリの表示を更新する。
 - リポジトリ一覧を更新したら Status キャッシュを無効化し、次回 Status 表示時に再取得する。取得完了後のテーブル更新は Status タブがアクティブな場合に行う。
+- `+` と `-` は選択が1行なら対象ファイルを1件指定して、それぞれ `git add -- {file}`、`git restore --staged -- {file}` を実行する。複数行ならリポジトリごとにまとめて一つのコマンドを実行し、ProgressWindow にリポジトリごとの ProgressModel を表示する。複数行処理では Cancel を無効にする。
+- 複数 add は `git add -v -- {files...}` の出力行ごとに進捗を更新する。複数 restore は `git restore --staged --progress -- {files...}` の progress 出力を使う。各リポジトリの Git 操作完了後、そのリポジトリの全対象ファイルを一度の `git status -s --untracked-files=all -- {files...}` で更新する。
+- status 出力に対象ファイルがあれば既存 `StatusInfo` の X/Y/File を更新し、出力にない clean ファイルは cache と表示中の TableView から削除する。既存行の並び順は維持し、Repository 列の件数表示も更新する。
+- add MenuItem は全選択行の Y が `M`, `D`, `?`, `!` の場合に有効、restore MenuItem は全選択行の X が `M`, `A`, `D` の場合に有効とする。各ボタンと MenuItem は Status タブ外では無効または非表示にする。
+- Status の commit は Status 用 checked が true のリポジトリを CommitDialog に渡す。成功結果に対して各リポジトリで `git commit -m {message}`、`git commit --amend -m {message}`、または `git commit --amend --no-edit` を実行する。完了後 Status を再取得し、失敗はまとめて表示する。
 
 ## Branch タブ
 
-- `BranchPane` に id `BranchTable` の TableView を置く。初期列は `Repository`, `Current Branch`、幅は順に 120, 120。
+- Branch タブの UI は `branch-tab.fxml` に置き、その controller は `BranchTabController` とする。`MainWindowController` は `fx:include` で読み込み、タブ選択、リポジトリ一覧更新、共通 GitThread / AppConfig を橋渡しする。
+- `BranchPane` に fx:id `branchTable` の TableView を置く。初期列は `Repository`, `Current Branch`、幅は順に 120, 120。
 - Branch タブ上部の `Refresh` が押された時、Branch タブ用チェック状態が true のリポジトリに対して `git branch -a` を非同期実行する。Branch タブが選択された時も、未取得なら同じコマンドを実行する。実行中は該当 Repository 列を黄色にし、完了時に黒へ戻す。
 - `* ` で始まる行は2文字目以降を currentBranch とする。`  .* -> .*` に一致する行は無視する。`  remotes/` で始まる行は `remoteBranchList` に、それ以外の `  ` で始まる行は `otherBranchList` に追加する。ブランチ名から先頭の種別表示を除く。
 - 取得した BranchInfo はコントローラーの `branchInfoList` と対応する `RepositoryInfo.branchInfo` の両方に保持する。
@@ -66,6 +75,22 @@
 - `branchFilterTextField` に文字が入力されたら、ブランチ名に入力文字列を含む列だけを表示する。1列目の `branchRepositoryColumn` と2列目の `currentBranchColumn` は常時表示する。入力が空の場合はすべてのブランチ列を表示する。
 - 列はローカルブランチ名をソートしたもの、続いてリモートブランチ名をソートしたものの順に並べる。どの BranchInfo にも存在しないブランチ列は表示しない。
 - Repository 行の既定表示順はリポジトリ一覧の表示順とする。BranchTable で列ソートが指定されている場合は、そのソート順を優先する。
+
+## CommitDialog
+
+- `CommitDialog` は `com.slmails.jeisi.status` package に置き、`AppConfig`、owner `Window`、`List<RepositoryInfo>` を受け取る。owner / AppConfig / list が null の場合は例外とし、リポジトリリストをコピーして保持する。
+- メッセージ入力は TextArea。最近のコミットメッセージは最大20件保持し、「最近のコミットメッセージ」MenuButton で選択する。項目は先頭30字を表示し、全文を Tooltip に表示する。履歴は `commitMessageHistory` 設定キーに新しい順で保存し、重複は先頭へ移動する。
+- Dialog 表示後は TextArea にフォーカスする。Ctrl+Enter（JavaFX `SHORTCUT_DOWN` により macOS は Cmd+Enter）で OK 処理を呼び、通常の Enter / Shift+Enter は改行として扱う。
+- `amend` を選ぶと、各リポジトリの `.git/COMMIT_EDITMSG` を読み込む。単一リポジトリなら内容をそのまま表示し、複数なら `[ {directory} ]` と本文を `\n---\n\n` で連結する。amend 中は TextArea と履歴 MenuButton を disable にし、`edit msg` CheckBox を表示する。edit msg を選ぶと編集可能にする。
+- OK 時は各リポジトリで一時メッセージファイルを作成し、`git hook run --ignore-missing commit-msg -- {message-file}` を実行する。最初の失敗だけ Alert 表示し Dialog は開いたままにする。すべて成功した時だけ CommitRequest(message, amend, editMessage) を返す。Cancel は空の Optional を返す。
+- Dialog の座標・サイズは `CommitDialog.rectangle` に保存する。CommitDialog から返された CommitRequest に基づく実際の `git commit` は MainWindowController が行う。
+
+## ProgressWindow
+
+- `ProgressWindow` と `ProgressModel` は `com.slmails.jeisi.progress` package に置く。Window は AppConfig と owner Window を受け取り、ListView の各行に title、countText、ProgressBar を表示する。
+- `ProgressModel` は正の maxValue、0〜maxValue に clamp する `setCurrentValue(int)` を持ち、countText と progress を同時に更新する。プロパティ更新と UI 操作は JavaFX Application Thread 上で行う。
+- 全 Item が progress 1.0 以上または canceled になり、表示から最低1秒経過したら自動で閉じる。Cancel は各 model の cancelRequested を立てる。呼び元がキャンセル完了後 canceled を立てる。
+- window rectangle は `ProgressWindow.rectangle` に保存する。Status の複数ファイル add/restore では ProgressWindow の Cancel を無効化する。
 
 ## BranchNameInputDialog
 
@@ -102,8 +127,8 @@
 - 通常起動の設定ファイルは Unix 系では `~/.config/BerettaCommitTool3/config.txt`、Windows では `~/AppData/BerettaCommitTool3/config.txt`。
 - `AppConfig` は設定ファイルの Path を持つインスタンスとし、読み込みと保存に同じインスタンスを使う。起動引数 `--config-file <path>` があれば指定ファイルを使い、なければ OS ごとの既定パスを使う。
 - YAML は `SafeConstructor` で読み込む。不在・不正・読み込み不能時は既定値を使い、保存時は親ディレクトリを作る。
-- YAML には `currentDirectory`、`registeredDirectories`、`statusColumnWidths`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ディレクトリ選択ダイアログ名は `DirectorySelectionDialog`、ブランチ名ダイアログ名は `BranchNameInputDialog`、ブランチ選択ダイアログ名は `BranchSelectionDialog`。
-- `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。StatusTable の列幅は配列形式。
+- YAML には `currentDirectory`、`registeredDirectories`、`statusColumnWidths`、最大20件の `commitMessageHistory`、および `{windowName}.rectangle: [x, y, width, height]` を保存する。メインウィンドウ名は `MainWindow`、ディレクトリ選択ダイアログ名は `DirectorySelectionDialog`、ブランチ名ダイアログ名は `BranchNameInputDialog`、ブランチ選択ダイアログ名は `BranchSelectionDialog`、CommitDialog 名は `CommitDialog`、ProgressWindow 名は `ProgressWindow`。
+- `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。`statusTable` の列幅は配列形式。
 - `AppConfig(null)` はファイル I/O を行わないインメモリー設定として使用できる。テストなどで `setWindowRectangle` / `getWindowRectangle` のみを使う。null の設定先に `save` しようとすると IOException になる。
 - AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。各ダイアログの矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
 
@@ -115,6 +140,9 @@
 - BranchNameInputDialogTest は owner Stage を用意してダイアログに owner として渡す。AppConfig に矩形を事前設定し、ダイアログを表示して Cancel で閉じる。表示中の owner と座標、および閉じた後に AppConfig に記録された X・Y が設定値と一致することを確認する。ドラッグ操作は行わない。
 - BranchSelectionDialogBooter は owner Stage と候補ブランチを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
 - DirectorySelectionDialogBooter は owner Stage と複数の登録ディレクトリを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
+- CommitDialogBooter は owner Stage と RepositoryInfo を用意して CommitDialog を表示する。Cancel または hook 検証成功後に OK を押した時に終了する。
+- ProgressWindowBooter は owner Stage と複数の ProgressModel を用意し、進捗更新と Cancel 要求後の完了を表示確認する。
+- MainWindowStatusButtonsTest は add/restore tooltip の `selected file(s)` 文言、選択状態に応じたボタン表示を確認する。
 - BranchSelectionDialogInteractionTest は候補行をダブルクリックし、選択したブランチ名が返ることを確認する。
 - BranchSelectionDialogCandidatesTest は selection type ごとの候補抽出、checked な全リポジトリとの積集合、未チェックリポジトリの除外、checked がない場合に候補が空になることを確認する。
 - 非同期 Git 結果やウィンドウ表示は、TestFX の操作と待機を使ってから確認する。画面表示と OS ウィンドウマネージャーを必要とするテストは GUI を利用できる環境で実行する。
