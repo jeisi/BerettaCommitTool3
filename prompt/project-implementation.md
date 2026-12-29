@@ -135,6 +135,7 @@
 - Font サイズの未設定時はアプリ既定のサイズを使う。選択肢は 8〜32 pt の 1 pt 刻みと 10.5 pt。ツールパスが空の候補は DiffTool / MergeTool の RadioButton を disable にする。
 - YAML には任意の `fontSize`、`programs` map (`git`、`gitk`、`winmerge`、`meld`、`p4merge` のフルパス)、`diffTool`、`mergeTool`、`removeMergeMessageComments` を保存する。マージ処理が追加された際にコメント行設定を適用する。旧トップレベル `*Path` キーは読み込まない。
 - `AppConfig.load()` は `programs` の null / 未設定値を Unix 系では `which`、Windows では `where.exe` で検索する。最初の有効なフルパスを採用し、見つからない場合は空文字列にする。明示的な空文字列は保持する。
+- DiffTool / MergeTool に保存選択がなく、有効な候補がある場合は左端の有効候補を初期選択する。`removeMergeMessageComments` が未設定の場合は true とする。
 - `git` が未設定なら起動時に FileChooser で実行ファイルを選択させる。Cancel 時はエラーを表示して終了する。MainWindow の全 Git コマンドと CommitDialog の hook 検証は設定済み `programs.git` を実行する。
 - 設定された Font サイズは共通の UI 適用処理を通じて MainWindow、すべての Dialog と Alert、および ProgressWindow のルートに適用する。未設定時はルートの明示サイズを解除し、既定の CSS サイズを使う。
 
@@ -148,6 +149,7 @@
 - DirectorySelectionDialogBooter は owner Stage と複数の登録ディレクトリを用意してダイアログを表示する。手動でダイアログを閉じた時にテストを終了する。
 - CommitDialogBooter は owner Stage と RepositoryInfo を用意して CommitDialog を表示する。Cancel または hook 検証成功後に OK を押した時に終了する。
 - ProgressWindowBooter は owner Stage と複数の ProgressModel を用意し、進捗更新と Cancel 要求後の完了を表示確認する。
+- PreferenceDialogDefaultsTest は DiffTool / MergeTool の未選択時に左端の設定済み候補を選ぶこと、保存済み選択の維持、コメント除去 CheckBox の既定 checked と保存済み false を確認する。
 - MainWindowStatusButtonsTest は add/restore tooltip の `selected file(s)` 文言、選択状態に応じたボタン表示を確認する。
 - BranchSelectionDialogInteractionTest は候補行をダブルクリックし、選択したブランチ名が返ることを確認する。
 - BranchSelectionDialogCandidatesTest は selection type ごとの候補抽出、checked な全リポジトリとの積集合、未チェックリポジトリの除外、checked がない場合に候補が空になることを確認する。

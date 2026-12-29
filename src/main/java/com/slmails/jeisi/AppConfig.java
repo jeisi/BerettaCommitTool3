@@ -227,10 +227,11 @@ final public class AppConfig {
         }
         Object diffTool = settings.get("diffTool");
         Object mergeTool = settings.get("mergeTool");
+        Object removeMergeMessageComments = settings.get("removeMergeMessageComments");
         return new Preferences(fontSize, toolPaths,
                 diffTool instanceof String value ? value : "",
                 mergeTool instanceof String value ? value : "",
-                Boolean.TRUE.equals(settings.get("removeMergeMessageComments")));
+                removeMergeMessageComments instanceof Boolean value ? value : true);
     }
 
     public void setPreferences(Preferences preferences) {

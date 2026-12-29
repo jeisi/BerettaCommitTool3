@@ -42,6 +42,10 @@ public final class PreferenceDialog {
     }
 
     public Optional<AppConfig.Preferences> showAndWait() {
+        return createDialog().showAndWait();
+    }
+
+    Dialog<AppConfig.Preferences> createDialog() {
         Dialog<AppConfig.Preferences> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Preferences");
@@ -82,8 +86,8 @@ public final class PreferenceDialog {
         ToggleGroup mergeGroup = new ToggleGroup();
         Map<String, RadioButton> diffButtons = createToolButtons(diffGroup, "diff", pathFields);
         Map<String, RadioButton> mergeButtons = createToolButtons(mergeGroup, "merge", pathFields);
-        selectConfiguredTool(diffButtons, current.diffTool());
-        selectConfiguredTool(mergeButtons, current.mergeTool());
+        selectConfiguredTool(diffButtons, current.diffTool(), current.toolPaths());
+        selectConfiguredTool(mergeButtons, current.mergeTool(), current.toolPaths());
 
         CheckBox removeComments = new CheckBox("マージ時のデフォルトコミットメッセージのコメントを外す");
         removeComments.setId("preference-remove-merge-message-comments");
@@ -126,7 +130,7 @@ public final class PreferenceDialog {
             return new AppConfig.Preferences(parseFontSize(fontSize.getValue()), paths,
                     selectedTool(diffGroup, paths), selectedTool(mergeGroup, paths), removeComments.isSelected());
         });
-        return dialog.showAndWait();
+        return dialog;
     }
 
     private Map<String, RadioButton> createToolButtons(ToggleGroup group, String prefix,
@@ -145,9 +149,20 @@ public final class PreferenceDialog {
         return buttons;
     }
 
-    private static void selectConfiguredTool(Map<String, RadioButton> buttons, String tool) {
-        RadioButton button = buttons.get(tool);
+    private static void selectConfiguredTool(Map<String, RadioButton> buttons, String tool,
+                                             Map<String, String> programPaths) {
+        String initialTool = initialToolSelection(tool, programPaths);
+        RadioButton button = buttons.get(initialTool);
         if (button != null && !button.isDisabled()) button.setSelected(true);
+    }
+
+    static String initialToolSelection(String configuredTool, Map<String, String> programPaths) {
+        if (AppConfig.DIFF_MERGE_PROGRAM_NAMES.contains(configuredTool)
+                && !programPaths.getOrDefault(configuredTool, "").isBlank()) return configuredTool;
+        for (String candidate : AppConfig.DIFF_MERGE_PROGRAM_NAMES) {
+            if (!programPaths.getOrDefault(candidate, "").isBlank()) return candidate;
+        }
+        return "";
     }
 
     private static String selectedTool(ToggleGroup group, Map<String, String> paths) {
