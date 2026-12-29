@@ -3,6 +3,7 @@ package com.slmails.jeisi;
 import com.slmails.jeisi.branch.BranchInfo;
 import com.slmails.jeisi.progress.ProgressModel;
 import com.slmails.jeisi.progress.ProgressWindow;
+import com.slmails.jeisi.status.CommitDialog;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -64,6 +65,9 @@ public class MainWindowController {
             this.multipleCommand = multipleCommand;
             this.progressOutputPrefix = progressOutputPrefix;
         }
+    }
+
+    private record CommitOutcome(String repository, GitThread.GitResult result, Throwable error) {
     }
 
     @FXML private TableView<RepositoryInfo> RepositoriesListTable;
@@ -543,10 +547,51 @@ public class MainWindowController {
 
     @FXML
     private void commit() {
-        long selected = repositoriesList.stream().filter(repository -> repository.isChecked(activeTabKey())).count();
-        showMessage("Commit", selected == 0
-                ? "Select one or more repositories first."
-                : selected + " repository/repositories selected. Commit integration is ready to be added.");
+        List<RepositoryInfo> selectedRepositories = repositoriesList.stream()
+                .filter(repository -> repository.isChecked("Status"))
+                .toList();
+        if (selectedRepositories.isEmpty()) {
+            showMessage("Commit", "Select one or more repositories first.");
+            return;
+        }
+
+        Window owner = RepositoriesListTable.getScene() == null
+                ? null : RepositoriesListTable.getScene().getWindow();
+        Optional<CommitDialog.CommitRequest> commitRequest =
+                new CommitDialog(appConfig, owner, selectedRepositories).showAndWait();
+        if (commitRequest.isEmpty()) return;
+
+        CommitDialog.CommitRequest request = commitRequest.get();
+        List<CompletableFuture<CommitOutcome>> commands = new ArrayList<>();
+        for (RepositoryInfo repository : selectedRepositories) {
+            ArrayList<String> command = new ArrayList<>(List.of("git", "commit"));
+            if (request.amend()) {
+                command.add("--amend");
+                if (!request.editMessage()) {
+                    command.add("--no-edit");
+                } else {
+                    command.add("-m");
+                    command.add(request.message());
+                }
+            } else {
+                command.add("-m");
+                command.add(request.message());
+            }
+            commands.add(gitThread.execute(repository.getFullPath(), command)
+                    .handle((result, error) -> new CommitOutcome(repository.getDirectory(), result, error)));
+        }
+
+        CompletableFuture.allOf(commands.toArray(CompletableFuture[]::new))
+                .whenComplete((ignored, error) -> Platform.runLater(() -> {
+                    List<String> failures = commands.stream()
+                            .map(CompletableFuture::join)
+                            .filter(outcome -> outcome.error() != null || outcome.result().exitCode() != 0)
+                            .map(outcome -> outcome.repository() + ":\n" +
+                                    (outcome.error() == null ? outcome.result().output() : outcome.error().getMessage()))
+                            .toList();
+                    if (!failures.isEmpty()) showMessage("Git commit failed", String.join("\n\n", failures));
+                    refreshStatuses();
+                }));
     }
 
     void showMessage(String title, String message) {
