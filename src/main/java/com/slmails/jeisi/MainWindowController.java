@@ -23,8 +23,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
@@ -148,10 +146,10 @@ public class MainWindowController {
                 setText(empty || item == null ? null : hasStatuses
                         ? item.getDirectory() + " (" + statuses.size() + ")"
                         : value);
-                setFont(Font.font(getFont().getFamily(), hasStatuses ? FontWeight.BOLD : FontWeight.NORMAL,
-                        getFont().getSize()));
-                setStyle(item != null && runningRepositories.contains(item.getDirectory())
-                        ? "-fx-text-fill: #d9a400;" : "-fx-text-fill: black;");
+                String fontWeight = hasStatuses ? "bold" : "normal";
+                String textColor = item != null && runningRepositories.contains(item.getDirectory())
+                        ? "#d9a400" : "black";
+                setStyle("-fx-font-weight: " + fontWeight + "; -fx-text-fill: " + textColor + ";");
             }
         });
         RepositoriesListTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
