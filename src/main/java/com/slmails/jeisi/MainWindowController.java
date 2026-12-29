@@ -169,6 +169,7 @@ public class MainWindowController {
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             statusMenu.setVisible(newTab == StatusPane);
             branchMenu.setVisible(newTab == BranchPane);
+            updateStatusActionButtons();
             RepositoriesListTable.refresh();
             refreshActiveTabView(newTab);
             if (newTab == StatusPane) {
@@ -390,7 +391,8 @@ public class MainWindowController {
     private void updateStatusActionButtons() {
         if (addStatusButton == null || restoreStatusButton == null) return;
         List<StatusInfo> selected = statusTable.getSelectionModel().getSelectedItems();
-        boolean hasSelection = !selected.isEmpty();
+        boolean hasSelection = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane
+                && !selected.isEmpty();
         boolean canAdd = hasSelection && selected.stream()
                 .allMatch(item -> item != null && ADDABLE_STATUS_Y.contains(item.getY()));
         boolean canRestore = hasSelection && selected.stream()
