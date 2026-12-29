@@ -13,6 +13,7 @@
                 </Menu>
                 <Menu fx:id="statusMenu" text="Status">
                     <items>
+                        <MenuItem fx:id="commitMenuItem" text="commit" onAction="#commit" accelerator="Alt+C"/>
                         <MenuItem fx:id="addStatusMenuItem" text="git add &lt;selected files&gt;" disable="true"/>
                         <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected files&gt;" disable="true"/>
                     </items>
