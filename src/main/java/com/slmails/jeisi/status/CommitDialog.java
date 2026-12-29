@@ -17,6 +17,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -99,6 +103,13 @@ public final class CommitDialog {
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(okType);
         Button cancelButton = (Button) dialog.getDialogPane().lookupButton(cancelType);
+        KeyCodeCombination commitShortcut = new KeyCodeCombination(KeyCode.ENTER, KeyCombination.SHORTCUT_DOWN);
+        messageInput.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (commitShortcut.match(event)) {
+                event.consume();
+                if (!okButton.isDisabled()) okButton.fire();
+            }
+        });
         okButton.addEventFilter(ActionEvent.ACTION, event -> {
             event.consume();
             CommitRequest request = new CommitRequest(messageInput.getText(), amend.isSelected(), editMessage.isSelected());
@@ -121,6 +132,7 @@ public final class CommitDialog {
             validationThread.setDaemon(true);
             validationThread.start();
         });
+        dialog.setResultConverter(button -> null);
         WindowRectangle rectangle = appConfig.getWindowRectangle(WINDOW_NAME);
         if (rectangle != null) {
             dialog.setX(rectangle.x());
