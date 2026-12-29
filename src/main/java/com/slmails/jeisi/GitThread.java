@@ -12,10 +12,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Supplier;
+import java.util.Objects;
 
 /** Runs git commands concurrently across repositories and sequentially within each repository. */
 public final class GitThread {
+    private final Supplier<String> gitExecutable;
     private final ConcurrentMap<Path, ThreadInfo> threadsByDirectory = new ConcurrentHashMap<>();
+
+    public GitThread(Supplier<String> gitExecutable) {
+        this.gitExecutable = Objects.requireNonNull(gitExecutable, "gitExecutable");
+    }
 
     public CompletableFuture<GitResult> execute(Path directory, List<String> command) {
         return execute(directory, command, ignored -> { });
@@ -23,9 +30,18 @@ public final class GitThread {
 
     public CompletableFuture<GitResult> execute(Path directory, List<String> command,
                                                 Consumer<String> outputLineConsumer) {
+        List<String> actualCommand = command;
+        if (!command.isEmpty() && command.get(0).equals("git")) {
+            String configuredExecutable = gitExecutable.get();
+            if (configuredExecutable == null || configuredExecutable.isBlank()) {
+                return CompletableFuture.failedFuture(new IOException("Git executable path is not configured."));
+            }
+            actualCommand = new java.util.ArrayList<>(command);
+            actualCommand.set(0, configuredExecutable);
+        }
         Path normalizedDirectory = directory.toAbsolutePath().normalize();
         ThreadInfo info = threadsByDirectory.computeIfAbsent(normalizedDirectory, ThreadInfo::new);
-        return info.submit(command, outputLineConsumer);
+        return info.submit(actualCommand, outputLineConsumer);
     }
 
     public record GitResult(int exitCode, String output) {

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -17,6 +18,8 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 final public class AppConfig {
     private static final int COMMIT_MESSAGE_HISTORY_LIMIT = 20;
+    static final List<String> PROGRAM_NAMES = List.of("git", "gitk", "winmerge", "meld", "p4merge");
+    static final List<String> DIFF_MERGE_PROGRAM_NAMES = List.of("winmerge", "meld", "p4merge");
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
     private final Path configFile;
     private Map<String, Object> settings = new LinkedHashMap<>();
@@ -36,31 +39,88 @@ final public class AppConfig {
     Settings load() {
         if (configFile == null || !Files.isRegularFile(configFile)) {
             settings = new LinkedHashMap<>();
-            return Settings.defaults();
-        }
-
-        try {
-            try (var reader = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
-                settings = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
-            }
-            if (settings == null) {
-                settings = new LinkedHashMap<>();
-            } else {
-                Path directory = HOME_DIRECTORY;
-                if (settings.get("currentDirectory") instanceof String configuredDirectory
-                        && !configuredDirectory.isBlank()) {
-                    Path candidate = Path.of(configuredDirectory);
-                    if (Files.isDirectory(candidate)) {
-                        directory = candidate;
-                    }
+        } else {
+            try {
+                Object loaded;
+                try (var reader = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
+                    loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
                 }
-                List<Double> statusColumnWidths = numberList(settings.get("statusColumnWidths"));
-                return new Settings(directory, statusColumnWidths);
+                settings = new LinkedHashMap<>();
+                if (loaded instanceof Map<?, ?> values) {
+                    values.forEach((key, value) -> {
+                        if (key instanceof String name) settings.put(name, value);
+                    });
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // Use defaults when the configuration is unreadable or invalid.
+                settings = new LinkedHashMap<>();
             }
-        } catch (IOException | RuntimeException ignored) {
-            // Use the home directory when the configuration is unreadable or invalid.
         }
-        return Settings.defaults();
+        resolveProgramPaths();
+
+        Path directory = HOME_DIRECTORY;
+        if (settings.get("currentDirectory") instanceof String configuredDirectory
+                && !configuredDirectory.isBlank()) {
+            try {
+                Path candidate = Path.of(configuredDirectory);
+                if (Files.isDirectory(candidate)) directory = candidate;
+            } catch (RuntimeException ignored) {
+                // Keep the home directory for an invalid configured path.
+            }
+        }
+        return new Settings(directory, numberList(settings.get("statusColumnWidths")));
+    }
+
+    private void resolveProgramPaths() {
+        Map<String, Object> programs = new LinkedHashMap<>();
+        Object configuredPrograms = settings.get("programs");
+        if (configuredPrograms instanceof Map<?, ?> values) {
+            values.forEach((key, value) -> {
+                if (key instanceof String name) programs.put(name, value);
+            });
+        }
+        for (String program : PROGRAM_NAMES) {
+            Object value = programs.get(program);
+            if (!(value instanceof String)) {
+                programs.put(program, findProgram(program));
+            }
+        }
+        settings.put("programs", programs);
+    }
+
+    private static String findProgram(String program) {
+        String osName = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String lookupCommand = osName.contains("win") ? "where.exe" : "which";
+        Process process = null;
+        try {
+            process = new ProcessBuilder(lookupCommand, program).redirectErrorStream(true).start();
+            if (!process.waitFor(3, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return "";
+            }
+            if (process.exitValue() != 0) return "";
+            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            for (String line : output.split("\\R")) {
+                if (line.isBlank()) continue;
+                try {
+                    Path candidate = Path.of(line.trim()).toAbsolutePath().normalize();
+                    if (Files.isRegularFile(candidate)
+                            && (osName.contains("win") || Files.isExecutable(candidate))) {
+                        return candidate.toString();
+                    }
+                } catch (RuntimeException ignored) {
+                    // Ignore non-path output and consider the next result.
+                }
+            }
+        } catch (IOException ignored) {
+            return "";
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return "";
+        } finally {
+            if (process != null && process.isAlive()) process.destroyForcibly();
+        }
+        return "";
     }
 
     private static Double number(Object value) {
@@ -159,8 +219,10 @@ final public class AppConfig {
     public Preferences getPreferences() {
         Double fontSize = number(settings.get("fontSize"));
         Map<String, String> toolPaths = new LinkedHashMap<>();
-        for (String tool : List.of("git", "gitk", "winmerge", "meld", "p4merge")) {
-            Object configuredPath = settings.get(tool + "Path");
+        Object configuredPrograms = settings.get("programs");
+        Map<?, ?> programs = configuredPrograms instanceof Map<?, ?> values ? values : Map.of();
+        for (String tool : PROGRAM_NAMES) {
+            Object configuredPath = programs.get(tool);
             toolPaths.put(tool, configuredPath instanceof String path ? path : "");
         }
         Object diffTool = settings.get("diffTool");
@@ -175,10 +237,39 @@ final public class AppConfig {
         if (preferences == null) throw new IllegalArgumentException("preferences must not be null");
         if (preferences.fontSize() == null) settings.remove("fontSize");
         else settings.put("fontSize", preferences.fontSize());
-        preferences.toolPaths().forEach((tool, path) -> settings.put(tool + "Path", path));
+        Map<String, Object> programs = new LinkedHashMap<>();
+        Object configuredPrograms = settings.get("programs");
+        if (configuredPrograms instanceof Map<?, ?> values) {
+            values.forEach((key, value) -> {
+                if (key instanceof String name) programs.put(name, value);
+            });
+        }
+        for (String tool : PROGRAM_NAMES) {
+            programs.put(tool, preferences.toolPaths().getOrDefault(tool, ""));
+        }
+        settings.put("programs", programs);
         settings.put("diffTool", preferences.diffTool());
         settings.put("mergeTool", preferences.mergeTool());
         settings.put("removeMergeMessageComments", preferences.removeMergeMessageComments());
+    }
+
+    public String getProgramPath(String program) {
+        Object configuredPrograms = settings.get("programs");
+        if (!(configuredPrograms instanceof Map<?, ?> programs)) return "";
+        Object path = programs.get(program);
+        return path instanceof String value ? value : "";
+    }
+
+    public void setProgramPath(String program, String path) {
+        Map<String, Object> programs = new LinkedHashMap<>();
+        Object configuredPrograms = settings.get("programs");
+        if (configuredPrograms instanceof Map<?, ?> values) {
+            values.forEach((key, value) -> {
+                if (key instanceof String name) programs.put(name, value);
+            });
+        }
+        programs.put(program, path == null ? "" : path);
+        settings.put("programs", programs);
     }
 
     public record Preferences(Double fontSize, Map<String, String> toolPaths,

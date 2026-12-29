@@ -29,7 +29,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class PreferenceDialog {
-    private static final List<String> TOOLS = List.of("git", "gitk", "winmerge", "meld", "p4merge");
     private final AppConfig.Preferences current;
     private final AppConfig appConfig;
     private final Window owner;
@@ -65,8 +64,8 @@ public final class PreferenceDialog {
         GridPane pathGrid = new GridPane();
         pathGrid.setHgap(8);
         pathGrid.setVgap(6);
-        for (int index = 0; index < TOOLS.size(); index++) {
-            String tool = TOOLS.get(index);
+        for (int index = 0; index < AppConfig.PROGRAM_NAMES.size(); index++) {
+            String tool = AppConfig.PROGRAM_NAMES.get(index);
             Label label = new Label(tool);
             TextField pathField = new TextField(current.toolPaths().getOrDefault(tool, ""));
             pathField.setId("preference-path-" + tool);
@@ -97,9 +96,9 @@ public final class PreferenceDialog {
         propertyGrid.add(new Label("Font size"), 0, 0);
         propertyGrid.add(fontSize, 1, 0);
         propertyGrid.add(new Label("DiffTool"), 0, 1);
-        propertyGrid.add(new HBox(12, diffButtons.get("winmerge"), diffButtons.get("meld"), diffButtons.get("p4merge")), 1, 1);
+        propertyGrid.add(toolButtonRow(diffButtons), 1, 1);
         propertyGrid.add(new Label("MergeTool"), 0, 2);
-        propertyGrid.add(new HBox(12, mergeButtons.get("winmerge"), mergeButtons.get("meld"), mergeButtons.get("p4merge")), 1, 2);
+        propertyGrid.add(toolButtonRow(mergeButtons), 1, 2);
         propertyGrid.add(new Label("Commit"), 0, 3);
         propertyGrid.add(removeComments, 1, 3);
 
@@ -133,7 +132,7 @@ public final class PreferenceDialog {
     private Map<String, RadioButton> createToolButtons(ToggleGroup group, String prefix,
                                                         Map<String, TextField> pathFields) {
         Map<String, RadioButton> buttons = new LinkedHashMap<>();
-        for (String tool : List.of("winmerge", "meld", "p4merge")) {
+        for (String tool : AppConfig.DIFF_MERGE_PROGRAM_NAMES) {
             RadioButton button = new RadioButton(tool);
             button.setId("preference-" + prefix + "-" + tool);
             button.setToggleGroup(group);
@@ -153,11 +152,17 @@ public final class PreferenceDialog {
 
     private static String selectedTool(ToggleGroup group, Map<String, String> paths) {
         if (group.getSelectedToggle() instanceof RadioButton selected) {
-            for (String tool : List.of("winmerge", "meld", "p4merge")) {
+            for (String tool : AppConfig.DIFF_MERGE_PROGRAM_NAMES) {
                 if (selected.getId().endsWith("-" + tool) && !paths.getOrDefault(tool, "").isBlank()) return tool;
             }
         }
         return "";
+    }
+
+    private static HBox toolButtonRow(Map<String, RadioButton> buttons) {
+        HBox row = new HBox(12);
+        for (String tool : AppConfig.DIFF_MERGE_PROGRAM_NAMES) row.getChildren().add(buttons.get(tool));
+        return row;
     }
 
     private void chooseFile(TextField pathField) {

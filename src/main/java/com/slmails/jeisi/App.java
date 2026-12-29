@@ -1,10 +1,14 @@
 package com.slmails.jeisi;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 
@@ -18,10 +22,27 @@ public class App extends Application {
     }
 
     void start(Stage stage, AppConfig appConfig) throws IOException {
+        AppConfig.Settings startupSettings = appConfig.load();
+        if (appConfig.getProgramPath("git").isBlank()) {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Select the Git executable");
+            File selectedGit = chooser.showOpenDialog(stage);
+            if (selectedGit == null) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Git is required");
+                alert.setHeaderText(null);
+                alert.setContentText("Git was not found. Select a Git executable to start the application.");
+                alert.showAndWait();
+                Platform.exit();
+                return;
+            }
+            appConfig.setProgramPath("git", selectedGit.getAbsolutePath());
+        }
+
         FXMLLoader loader = new FXMLLoader(App.class.getResource("/com/slmails/jeisi/main-window.fxml"));
         loader.setControllerFactory(type -> {
             if (type == MainWindowController.class) {
-                return new MainWindowController(appConfig);
+                return new MainWindowController(appConfig, startupSettings);
             }
             if (type == BranchTabController.class) {
                 return new BranchTabController();

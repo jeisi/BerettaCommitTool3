@@ -93,10 +93,11 @@ public class MainWindowController {
     private Path selectedDirectory;
     private AppConfig.Settings settings;
     private final AppConfig appConfig;
+    private final AppConfig.Settings startupSettings;
     private final ArrayList<RepositoryInfo> repositoriesList = new ArrayList<>();
     private final HashMap<String, ArrayList<StatusInfo>> statusInfoMap = new HashMap<>();
     private final Set<String> runningRepositories = new HashSet<>();
-    private final GitThread gitThread = new GitThread();
+    private final GitThread gitThread;
     private boolean statusInfoLoaded;
     private long statusGeneration;
 
@@ -105,12 +106,18 @@ public class MainWindowController {
     }
 
     MainWindowController(AppConfig appConfig) {
+        this(appConfig, null);
+    }
+
+    MainWindowController(AppConfig appConfig, AppConfig.Settings startupSettings) {
         this.appConfig = appConfig;
+        this.startupSettings = startupSettings;
+        this.gitThread = new GitThread(() -> appConfig.getProgramPath("git"));
     }
 
     @FXML
     private void initialize() {
-        settings = appConfig.load();
+        settings = startupSettings == null ? appConfig.load() : startupSettings;
         selectedDirectory = settings.currentDirectory();
         branchTabContentController.configure(this);
 

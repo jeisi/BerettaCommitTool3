@@ -188,9 +188,13 @@ public final class CommitDialog {
     private HookValidation runCommitMessageHook(Path repositoryDirectory, String message) {
         Path messageFile = null;
         try {
+            String gitExecutable = appConfig.getProgramPath("git");
+            if (gitExecutable.isBlank()) {
+                return new HookValidation("Git executable path is not configured.");
+            }
             messageFile = Files.createTempFile("commit-message-", ".txt");
             Files.writeString(messageFile, message, StandardCharsets.UTF_8);
-            Process process = new ProcessBuilder("git", "hook", "run", "--ignore-missing", "commit-msg", "--",
+            Process process = new ProcessBuilder(gitExecutable, "hook", "run", "--ignore-missing", "commit-msg", "--",
                     messageFile.toAbsolutePath().toString())
                     .directory(repositoryDirectory.toFile())
                     .redirectErrorStream(true)
