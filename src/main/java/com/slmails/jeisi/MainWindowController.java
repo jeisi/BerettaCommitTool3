@@ -76,6 +76,7 @@ public class MainWindowController {
     @FXML private TabPane detailsTabPane;
     @FXML private Menu statusMenu;
     @FXML private Menu branchMenu;
+    @FXML private MenuItem refreshStatusMenuItem;
     @FXML private MenuItem addStatusMenuItem;
     @FXML private MenuItem restoreStatusMenuItem;
     @FXML private Tab StatusPane;
@@ -390,9 +391,9 @@ public class MainWindowController {
 
     private void updateStatusActionButtons() {
         if (addStatusButton == null || restoreStatusButton == null) return;
+        boolean statusTabActive = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane;
         List<StatusInfo> selected = statusTable.getSelectionModel().getSelectedItems();
-        boolean hasSelection = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane
-                && !selected.isEmpty();
+        boolean hasSelection = statusTabActive && !selected.isEmpty();
         boolean canAdd = hasSelection && selected.stream()
                 .allMatch(item -> item != null && ADDABLE_STATUS_Y.contains(item.getY()));
         boolean canRestore = hasSelection && selected.stream()
@@ -401,6 +402,7 @@ public class MainWindowController {
         restoreStatusButton.setVisible(canRestore);
         addStatusMenuItem.setDisable(!canAdd);
         restoreStatusMenuItem.setDisable(!canRestore);
+        refreshStatusMenuItem.setDisable(!statusTabActive);
     }
 
     private TableCell<StatusInfo, String> centeredStatusCell() {
