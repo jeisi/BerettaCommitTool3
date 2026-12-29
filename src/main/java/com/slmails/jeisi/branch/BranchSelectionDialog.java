@@ -1,6 +1,7 @@
 package com.slmails.jeisi.branch;
 
 import com.slmails.jeisi.AppConfig;
+import com.slmails.jeisi.UiFontSize;
 import com.slmails.jeisi.RepositoryInfo;
 import com.slmails.jeisi.WindowRectangle;
 import javafx.collections.FXCollections;
@@ -70,6 +71,7 @@ public final class BranchSelectionDialog {
         VBox content = new VBox(8, branchList, filterRow);
         VBox.setVgrow(branchList, javafx.scene.layout.Priority.ALWAYS);
         dialog.getDialogPane().setContent(content);
+        UiFontSize.apply(dialog.getDialogPane(), appConfig);
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
         okButton.setDisable(true);

@@ -90,6 +90,7 @@ public final class DirectorySelectionDialog {
         VBox content = new VBox(10, sorting, directoryList);
         VBox.setVgrow(directoryList, Priority.ALWAYS);
         dialog.getDialogPane().setContent(content);
+        UiFontSize.apply(dialog.getDialogPane(), appConfig);
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(okType);
         okButton.setDisable(true);

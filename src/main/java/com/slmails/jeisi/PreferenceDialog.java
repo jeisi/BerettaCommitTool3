@@ -31,12 +31,14 @@ import java.util.Optional;
 public final class PreferenceDialog {
     private static final List<String> TOOLS = List.of("git", "gitk", "winmerge", "meld", "p4merge");
     private final AppConfig.Preferences current;
+    private final AppConfig appConfig;
     private final Window owner;
 
-    public PreferenceDialog(AppConfig.Preferences current, Window owner) {
-        if (current == null) throw new IllegalArgumentException("current must not be null");
+    public PreferenceDialog(AppConfig appConfig, Window owner) {
+        if (appConfig == null) throw new IllegalArgumentException("appConfig must not be null");
         if (owner == null) throw new IllegalArgumentException("owner must not be null");
-        this.current = current;
+        this.appConfig = appConfig;
+        this.current = appConfig.getPreferences();
         this.owner = owner;
     }
 
@@ -115,6 +117,7 @@ public final class PreferenceDialog {
         TabPane tabs = new TabPane(propertyTab, programsTab);
         tabs.setId("preference-tabs");
         dialog.getDialogPane().setContent(tabs);
+        UiFontSize.apply(dialog.getDialogPane(), appConfig);
         dialog.getDialogPane().setPrefWidth(720);
 
         dialog.setResultConverter(button -> {

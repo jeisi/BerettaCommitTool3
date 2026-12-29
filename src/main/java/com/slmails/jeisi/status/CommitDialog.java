@@ -3,6 +3,7 @@ package com.slmails.jeisi.status;
 import com.slmails.jeisi.AppConfig;
 import com.slmails.jeisi.RepositoryInfo;
 import com.slmails.jeisi.WindowRectangle;
+import com.slmails.jeisi.UiFontSize;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
@@ -99,6 +100,7 @@ public final class CommitDialog {
         VBox content = new VBox(8, controls, messageInput);
         VBox.setVgrow(messageInput, Priority.ALWAYS);
         dialog.getDialogPane().setContent(content);
+        UiFontSize.apply(dialog.getDialogPane(), appConfig);
         dialog.getDialogPane().setPrefSize(760, 520);
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(okType);
@@ -219,6 +221,7 @@ public final class CommitDialog {
         alert.setTitle("Commit message validation failed");
         alert.setHeaderText(null);
         alert.setContentText(message);
+        UiFontSize.apply(alert.getDialogPane(), appConfig);
         alert.showAndWait();
     }
 

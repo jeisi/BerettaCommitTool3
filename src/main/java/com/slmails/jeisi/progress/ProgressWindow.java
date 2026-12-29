@@ -2,6 +2,7 @@ package com.slmails.jeisi.progress;
 
 import com.slmails.jeisi.AppConfig;
 import com.slmails.jeisi.WindowRectangle;
+import com.slmails.jeisi.UiFontSize;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -54,6 +55,7 @@ public final class ProgressWindow extends Stage {
         VBox.setVgrow(listView, Priority.ALWAYS);
         HBox.setHgrow(cancelButton, Priority.NEVER);
         root.setAlignment(Pos.CENTER_RIGHT);
+        UiFontSize.apply(root, appConfig);
         setScene(new Scene(root, 520, 360));
 
         completionTimer = new Timeline(new KeyFrame(Duration.millis(50), event -> closeIfComplete()));

@@ -191,7 +191,7 @@ public class MainWindowController {
     @FXML
     private void showPreferences() {
         Window owner = RepositoriesListTable.getScene().getWindow();
-        new PreferenceDialog(appConfig.getPreferences(), owner).showAndWait().ifPresent(preferences -> {
+        new PreferenceDialog(appConfig, owner).showAndWait().ifPresent(preferences -> {
             appConfig.setPreferences(preferences);
             applyFontSize(preferences.fontSize());
             try {
@@ -202,6 +202,7 @@ public class MainWindowController {
                 alert.setTitle("Unable to save preferences");
                 alert.setHeaderText(null);
                 alert.setContentText(exception.getMessage());
+                UiFontSize.apply(alert.getDialogPane(), appConfig);
                 alert.showAndWait();
             }
         });
@@ -209,8 +210,7 @@ public class MainWindowController {
 
     void applyFontSize(Double fontSize) {
         if (RepositoriesListTable == null || RepositoriesListTable.getScene() == null) return;
-        RepositoriesListTable.getScene().getRoot().setStyle(
-                fontSize == null ? "" : "-fx-font-size: " + fontSize + "pt;");
+        UiFontSize.apply(RepositoriesListTable.getScene().getRoot(), fontSize);
     }
 
     private String activeTabKey() {
@@ -630,6 +630,7 @@ public class MainWindowController {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message == null ? "An unexpected error occurred." : message);
+        UiFontSize.apply(alert.getDialogPane(), appConfig);
         alert.showAndWait();
     }
 }

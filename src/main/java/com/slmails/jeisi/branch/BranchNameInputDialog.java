@@ -1,6 +1,7 @@
 package com.slmails.jeisi.branch;
 
 import com.slmails.jeisi.AppConfig;
+import com.slmails.jeisi.UiFontSize;
 import com.slmails.jeisi.RepositoryInfo;
 import com.slmails.jeisi.WindowRectangle;
 import javafx.application.Platform;
@@ -68,6 +69,7 @@ public final class BranchNameInputDialog {
         AutoCompletionBinding<String> autoCompletion = TextFields.bindAutoCompletion(
                 branchNameInput, candidates);
         dialog.getDialogPane().setContent(new VBox(8, new Label("Branch name:"), branchNameInput));
+        UiFontSize.apply(dialog.getDialogPane(), appConfig);
         dialog.setOnShown(event -> Platform.runLater(branchNameInput::requestFocus));
         dialog.setResultConverter(button -> button == ButtonType.OK ? branchNameInput.getText() : null);
 
