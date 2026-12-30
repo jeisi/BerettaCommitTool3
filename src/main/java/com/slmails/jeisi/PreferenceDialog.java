@@ -140,7 +140,7 @@ public final class PreferenceDialog {
             RadioButton button = new RadioButton(tool);
             button.setId("preference-" + prefix + "-" + tool);
             button.setToggleGroup(group);
-            TextField pathField = pathFields.get(tool);
+            TextField pathField = pathFields.get(AppConfig.programPathKeyForDiffTool(tool));
             Runnable updateDisable = () -> button.setDisable(pathField.getText().isBlank());
             pathField.textProperty().addListener((observable, oldValue, newValue) -> updateDisable.run());
             updateDisable.run();
@@ -158,9 +158,13 @@ public final class PreferenceDialog {
 
     static String initialToolSelection(String configuredTool, Map<String, String> programPaths) {
         if (AppConfig.DIFF_MERGE_PROGRAM_NAMES.contains(configuredTool)
-                && !programPaths.getOrDefault(configuredTool, "").isBlank()) return configuredTool;
+                && !programPaths.getOrDefault(AppConfig.programPathKeyForDiffTool(configuredTool), "").isBlank()) {
+            return configuredTool;
+        }
         for (String candidate : AppConfig.DIFF_MERGE_PROGRAM_NAMES) {
-            if (!programPaths.getOrDefault(candidate, "").isBlank()) return candidate;
+            if (!programPaths.getOrDefault(AppConfig.programPathKeyForDiffTool(candidate), "").isBlank()) {
+                return candidate;
+            }
         }
         return "";
     }
@@ -168,7 +172,8 @@ public final class PreferenceDialog {
     private static String selectedTool(ToggleGroup group, Map<String, String> paths) {
         if (group.getSelectedToggle() instanceof RadioButton selected) {
             for (String tool : AppConfig.DIFF_MERGE_PROGRAM_NAMES) {
-                if (selected.getId().endsWith("-" + tool) && !paths.getOrDefault(tool, "").isBlank()) return tool;
+                if (selected.getId().endsWith("-" + tool)
+                        && !paths.getOrDefault(AppConfig.programPathKeyForDiffTool(tool), "").isBlank()) return tool;
             }
         }
         return "";

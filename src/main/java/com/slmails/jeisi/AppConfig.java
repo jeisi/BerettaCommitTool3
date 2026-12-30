@@ -18,7 +18,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 final public class AppConfig {
     private static final int COMMIT_MESSAGE_HISTORY_LIMIT = 20;
-    static final List<String> PROGRAM_NAMES = List.of("git", "gitk", "winmerge", "meld", "p4merge");
+    static final List<String> PROGRAM_NAMES = List.of("git", "gitk", "WinMergeU", "meld", "p4merge");
     static final List<String> DIFF_MERGE_PROGRAM_NAMES = List.of("winmerge", "meld", "p4merge");
     private static final Path HOME_DIRECTORY = Path.of(System.getProperty("user.home"));
     private final Path configFile;
@@ -229,7 +229,7 @@ final public class AppConfig {
         Object mergeTool = settings.get("mergeTool");
         Object removeMergeMessageComments = settings.get("removeMergeMessageComments");
         return new Preferences(fontSize, toolPaths,
-                diffTool instanceof String value ? value : "",
+                diffTool instanceof String value ? normalizeDiffTool(value) : "",
                 mergeTool instanceof String value ? value : "",
                 removeMergeMessageComments instanceof Boolean value ? value : true);
     }
@@ -249,7 +249,7 @@ final public class AppConfig {
             programs.put(tool, preferences.toolPaths().getOrDefault(tool, ""));
         }
         settings.put("programs", programs);
-        settings.put("diffTool", preferences.diffTool());
+        settings.put("diffTool", normalizeDiffTool(preferences.diffTool()));
         settings.put("mergeTool", preferences.mergeTool());
         settings.put("removeMergeMessageComments", preferences.removeMergeMessageComments());
     }
@@ -259,6 +259,14 @@ final public class AppConfig {
         if (!(configuredPrograms instanceof Map<?, ?> programs)) return "";
         Object path = programs.get(program);
         return path instanceof String value ? value : "";
+    }
+
+    static String programPathKeyForDiffTool(String diffTool) {
+        return "winmerge".equals(diffTool) ? "WinMergeU" : diffTool;
+    }
+
+    private static String normalizeDiffTool(String diffTool) {
+        return DIFF_MERGE_PROGRAM_NAMES.contains(diffTool) ? diffTool : "";
     }
 
     public void setProgramPath(String program, String path) {

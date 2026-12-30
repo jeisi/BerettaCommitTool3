@@ -28,6 +28,7 @@ import javafx.stage.Window;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,9 +80,11 @@ public class MainWindowController {
     @FXML private MenuItem refreshStatusMenuItem;
     @FXML private MenuItem addStatusMenuItem;
     @FXML private MenuItem restoreStatusMenuItem;
+    @FXML private MenuItem diffStatusMenuItem;
     @FXML private Tab StatusPane;
     @FXML private Button addStatusButton;
     @FXML private Button restoreStatusButton;
+    @FXML private Button diffStatusButton;
     @FXML private TableView<StatusInfo> statusTable;
     @FXML private TableColumn<StatusInfo, String> statusXColumn;
     @FXML private TableColumn<StatusInfo, String> statusYColumn;
@@ -172,6 +175,7 @@ public class MainWindowController {
         statusTable.setPlaceholder(new Label("Select a repository to view its status"));
         addStatusButton.managedProperty().bind(addStatusButton.visibleProperty());
         restoreStatusButton.managedProperty().bind(restoreStatusButton.visibleProperty());
+        diffStatusButton.managedProperty().bind(diffStatusButton.visibleProperty());
         updateStatusActionButtons();
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
@@ -199,6 +203,7 @@ public class MainWindowController {
         new PreferenceDialog(appConfig, owner).showAndWait().ifPresent(preferences -> {
             appConfig.setPreferences(preferences);
             applyFontSize(preferences.fontSize());
+            updateStatusActionButtons();
             try {
                 appConfig.save(selectedDirectory, getStatusColumnWidths());
             } catch (IOException exception) {
@@ -422,7 +427,7 @@ public class MainWindowController {
     }
 
     private void updateStatusActionButtons() {
-        if (addStatusButton == null || restoreStatusButton == null) return;
+        if (addStatusButton == null || restoreStatusButton == null || diffStatusButton == null) return;
         boolean statusTabActive = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane;
         List<StatusInfo> selected = statusTable.getSelectionModel().getSelectedItems();
         boolean hasSelection = statusTabActive && !selected.isEmpty();
@@ -430,11 +435,22 @@ public class MainWindowController {
                 .allMatch(item -> item != null && ADDABLE_STATUS_Y.contains(item.getY()));
         boolean canRestore = hasSelection && selected.stream()
                 .allMatch(item -> item != null && RESTORABLE_STATUS_X.contains(item.getX()));
+        boolean canDiff = canDiffSelectedStatus(statusTabActive, selected, appConfig.getPreferences().diffTool());
         addStatusButton.setVisible(canAdd);
         restoreStatusButton.setVisible(canRestore);
+        diffStatusButton.setVisible(canDiff);
         addStatusMenuItem.setDisable(!canAdd);
         restoreStatusMenuItem.setDisable(!canRestore);
+        diffStatusMenuItem.setDisable(!canDiff);
         refreshStatusMenuItem.setDisable(!statusTabActive);
+    }
+
+    static boolean canDiffSelectedStatus(boolean statusTabActive, List<StatusInfo> selected, String diffTool) {
+        if (diffTool == null || diffTool.isBlank()) return false;
+        if (!statusTabActive || selected == null || selected.size() != 1) return false;
+        StatusInfo status = selected.get(0);
+        if (status == null || status.getX() == 'U') return false;
+        return status.getY() == 'M' || status.getY() == 'D';
     }
 
     private TableCell<StatusInfo, String> centeredStatusCell() {
@@ -456,6 +472,80 @@ public class MainWindowController {
     @FXML
     private void restoreSelectedStatus() {
         runSelectedStatusOperation(StatusOperation.RESTORE_STAGED);
+    }
+
+    @FXML
+    private void diffSelectedStatus() {
+        List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
+        String diffTool = appConfig.getPreferences().diffTool();
+        if (!canDiffSelectedStatus(detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane,
+                selected, diffTool)) return;
+
+        StatusInfo status = selected.get(0);
+        String repositoryName = status.getRepository();
+        Path directory = selectedDirectory.resolve(repositoryName).normalize();
+        ArrayList<String> command = new ArrayList<>();
+        String gitExecutable = appConfig.getProgramPath("git");
+        if (gitExecutable.isBlank()) {
+            showMessage("Git is not configured", "Set a Git executable path in Preferences.");
+            return;
+        }
+        command.add(gitExecutable);
+        Map<String, String> environment = Map.of();
+        String configuredToolPath = appConfig.getProgramPath(AppConfig.programPathKeyForDiffTool(diffTool));
+        if (configuredToolPath.isBlank()) {
+            showMessage("DiffTool is not configured", "Set a program path for " + diffTool + " in Preferences.");
+            return;
+        }
+        if ("winmerge".equals(diffTool)) {
+            if (!isWindows()) {
+                showMessage("WinMergeU is unavailable", "WinMergeU is supported only on Windows.");
+                return;
+            }
+            String winMergeCommand = "\"$WINMERGEU\" -e -ub -dl \"Base - $LOCAL\" "
+                    + "-dr \"Mine - $REMOTE\" \"$LOCAL\" \"$REMOTE\"";
+            command.add("-c");
+            command.add("difftool.winmerge.path=" + configuredToolPath);
+            command.add("-c");
+            command.add("difftool.winmerge.cmd=" + winMergeCommand);
+            environment = Map.of("WINMERGEU", configuredToolPath);
+            command.addAll(List.of("difftool", "-y", "--tool=winmerge", "--", status.getFile()));
+        } else if ("meld".equals(diffTool) || "p4merge".equals(diffTool)) {
+            command.add("-c");
+            command.add("difftool." + diffTool + ".path=" + configuredToolPath);
+            command.addAll(List.of("difftool", "-y", "--tool=" + diffTool, "--", status.getFile()));
+        } else {
+            showMessage("Unsupported DiffTool", diffTool);
+            return;
+        }
+
+        Map<String, String> processEnvironment = environment;
+        Thread diffThread = new Thread(() -> {
+            try {
+                ProcessBuilder processBuilder = new ProcessBuilder(command)
+                        .directory(directory.toFile())
+                        .redirectErrorStream(true);
+                processBuilder.environment().putAll(processEnvironment);
+                Process process = processBuilder.start();
+                String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                int exitCode = process.waitFor();
+                if (exitCode != 0) {
+                    Platform.runLater(() -> showMessage("Git difftool failed", repositoryName + ":\n" + output));
+                }
+            } catch (IOException exception) {
+                Platform.runLater(() -> showMessage("Git difftool failed",
+                        repositoryName + ":\n" + exception.getMessage()));
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                Platform.runLater(() -> showMessage("Git difftool interrupted", repositoryName));
+            }
+        }, "git-difftool-" + repositoryName);
+        diffThread.setDaemon(true);
+        diffThread.start();
+    }
+
+    private static boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
     }
 
     private void runSelectedStatusOperation(StatusOperation operation) {

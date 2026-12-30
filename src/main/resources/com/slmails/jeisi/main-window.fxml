@@ -25,6 +25,8 @@
                                   onAction="#addSelectedStatus" accelerator="Alt+A" disable="true"/>
                         <MenuItem fx:id="restoreStatusMenuItem" text="git restore --staged &lt;selected file(s)&gt;"
                                   onAction="#restoreSelectedStatus" accelerator="Alt+R" disable="true"/>
+                        <MenuItem fx:id="diffStatusMenuItem" text="git diff &lt;selected file&gt;"
+                                  onAction="#diffSelectedStatus" accelerator="Alt+D" disable="true"/>
                     </items>
                 </Menu>
                 <Menu fx:id="branchMenu" text="Branch" visible="false">
@@ -65,6 +67,11 @@
                             <Button fx:id="restoreStatusButton" text="-" onAction="#restoreSelectedStatus" visible="false" managed="false">
                                 <tooltip>
                                     <Tooltip text="git restore --staged &lt;selected file(s)&gt;"/>
+                                </tooltip>
+                            </Button>
+                            <Button fx:id="diffStatusButton" text="diff" onAction="#diffSelectedStatus" visible="false" managed="false">
+                                <tooltip>
+                                    <Tooltip text="git diff &lt;selected file&gt;"/>
                                 </tooltip>
                             </Button>
                         </ToolBar>

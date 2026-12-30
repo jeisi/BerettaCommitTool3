@@ -12,7 +12,7 @@ class PreferenceDialogDefaultsTest {
     @Test
     void choosesLeftmostConfiguredToolWhenNothingIsSelected() {
         Map<String, String> paths = Map.of(
-                "winmerge", "",
+                "WinMergeU", "",
                 "meld", "/usr/bin/meld",
                 "p4merge", "/usr/bin/p4merge");
 
@@ -22,7 +22,7 @@ class PreferenceDialogDefaultsTest {
     @Test
     void keepsSelectedToolWhenItsPathIsConfiguredAndFallsBackWhenItIsNot() {
         Map<String, String> paths = Map.of(
-                "winmerge", "",
+                "WinMergeU", "",
                 "meld", "/usr/bin/meld",
                 "p4merge", "/usr/bin/p4merge");
 
@@ -32,7 +32,7 @@ class PreferenceDialogDefaultsTest {
 
     @Test
     void leavesToolUnselectedWhenNoProgramPathIsConfigured() {
-        Map<String, String> paths = Map.of("winmerge", "", "meld", " ", "p4merge", "");
+        Map<String, String> paths = Map.of("WinMergeU", "", "meld", " ", "p4merge", "");
 
         assertEquals("", PreferenceDialog.initialToolSelection("", paths));
     }

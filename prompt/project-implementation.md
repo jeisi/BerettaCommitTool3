@@ -16,8 +16,8 @@
 - `BorderPane` の上部に `MenuBar`、中央に `SplitPane` を置く。左にリポジトリ一覧、右に `TabPane` を配置する。
 - 左ペインは `VBox` とし、上部の `ToolBar` に `Change directory` ボタンを置き、その下に id `RepositoriesListTable` の TableView を配置する。列は `Chk` と `Repository`。
 - 右側のタブは `Status`（id: `StatusPane`）、`Sync`、`Branch`（id: `BranchPane`）、`CharSet`。
-- Status タブ上部の `ToolBar` に `Refresh`、`commit`、`+`、`-` ボタンを配置する。Branch タブの内容は `branch-tab.fxml` に分け、`MainWindowController` から `fx:include` する。Branch タブ上部には `Refresh`、`Create branch`、`Change branch` ボタンを配置する。
-- Status Menu の項目は `Refresh`、`commit`、`git add <selected file(s)>`、`git restore --staged <selected file(s)>` の順とし、それぞれ Status タブの対応処理を呼ぶ。アクセラレータは `Refresh`: F5、`commit`: Alt+C、`git add`: Alt+A、`git restore --staged`: Alt+R。Status Menu は Status タブ選択中のみ表示し、Refresh / add / restore の MenuItem も Status タブ以外では disable にする。
+- Status タブ上部の `ToolBar` に `Refresh`、`commit`、`+`、`-`、`diff` ボタンを配置し、`diff` Button の Tooltip は `git diff <selected file>` とする。Branch タブの内容は `branch-tab.fxml` に分け、`MainWindowController` から `fx:include` する。Branch タブ上部には `Refresh`、`Create branch`、`Change branch` ボタンを配置する。
+- Status Menu の項目は `Refresh`、`commit`、`git add <selected file(s)>`、`git restore --staged <selected file(s)>`、`git diff <selected file>` の順とし、それぞれ Status タブの対応処理を呼ぶ。アクセラレータは `Refresh`: F5、`commit`: Alt+C、`git add`: Alt+A、`git restore --staged`: Alt+R、`git diff`: Alt+D。Status Menu は Status タブ選択中のみ表示し、Refresh / add / restore / diff の MenuItem も Status タブ以外では disable にする。
 - `Refresh` MenuItem と Refresh Button は同じ Status 再取得処理を使う。`commit` MenuItem と Button は同じ CommitDialog 処理を使う。add / restore MenuItem と Button も各々同じ処理を使う。
 - `MenuBar` の `Branch` メニューは初期状態で非表示にする。Branch タブ選択中は表示し、それ以外のタブでは非表示にする。
 - 選択後に入力ダイアログなど追加操作が必要な MenuItem の text は末尾を `...` にする。Branch メニューには `git checkout -b ...`、`git checkout ...`、`git branch -d ...` の MenuItem をこの順に配置する。
@@ -57,6 +57,8 @@
 - 未チェックのリポジトリの結果も取得してキャッシュし、チェック時に表示できるようにする。取得完了後はチェック済みリポジトリの表示を更新する。
 - リポジトリ一覧を更新したら Status キャッシュを無効化し、次回 Status 表示時に再取得する。取得完了後のテーブル更新は Status タブがアクティブな場合に行う。
 - `+` と `-` は選択が1行なら対象ファイルを1件指定して、それぞれ `git add -- {file}`、`git restore --staged -- {file}` を実行する。複数行ならリポジトリごとにまとめて一つのコマンドを実行し、ProgressWindow にリポジトリごとの ProgressModel を表示する。複数行処理では Cancel を無効にする。
+- `diff` Button は DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `U` 以外、Y が `M` または `D` の場合に表示する。Status Menu の `git diff <selected file>` は Button が表示される場合に有効とし、どちらも `diffSelectedStatus()` を呼ぶ。
+- diff は対象リポジトリで `git difftool -y --tool=<tool> -- {file}` を実行する。meld / p4merge は一時 `difftool.<tool>.path` 設定に保存済みフルパスを渡す。Windows の WinMergeU は Git tool 名 `winmerge` と一時 `difftool.winmerge.cmd` 設定で `-e -ub -dl / -dr` オプションを渡す。
 - 複数 add は `git add -v -- {files...}` の出力行ごとに進捗を更新する。複数 restore は `git restore --staged --progress -- {files...}` の progress 出力を使う。各リポジトリの Git 操作完了後、そのリポジトリの全対象ファイルを一度の `git status -s --untracked-files=all -- {files...}` で更新する。
 - status 出力に対象ファイルがあれば既存 `StatusInfo` の X/Y/File を更新し、出力にない clean ファイルは cache と表示中の TableView から削除する。既存行の並び順は維持し、Repository 列の件数表示も更新する。
 - add MenuItem は全選択行の Y が `M`, `D`, `?`, `!` の場合に有効、restore MenuItem は全選択行の X が `M`, `A`, `D` の場合に有効とする。各ボタンと MenuItem は Status タブ外では無効または非表示にする。
@@ -131,9 +133,9 @@
 - `currentDirectory` がない、不正、または存在しないディレクトリを指す場合はホームディレクトリを使う。`statusTable` の列幅は配列形式。
 - `AppConfig(null)` はファイル I/O を行わないインメモリー設定として使用できる。テストなどで `setWindowRectangle` / `getWindowRectangle` のみを使う。null の設定先に `save` しようとすると IOException になる。
 - AppConfig のウィンドウ矩形はメインウィンドウ終了時に YAML へ保存する。各ダイアログの矩形も同じ AppConfig インスタンスに記録し、その後メインウィンドウ終了時に一緒に保存する。
-- MenuBar の `Tool` メニューに `Preferences ...` を置く。Preference Dialog では Font サイズ、`git` / `gitk` / `winmerge` / `meld` / `p4merge` のパス、DiffTool と MergeTool の選択、マージ時のデフォルトコミットメッセージのコメント行を外す設定を編集する。OK で保存し Cancel では破棄する。
+- MenuBar の `Tool` メニューに `Preferences ...` を置く。Preference Dialog では Font サイズ、`git` / `gitk` / `WinMergeU` / `meld` / `p4merge` のパス、DiffTool と MergeTool の選択、マージ時のデフォルトコミットメッセージのコメント行を外す設定を編集する。OK で保存し Cancel では破棄する。
 - Font サイズの未設定時はアプリ既定のサイズを使う。選択肢は 8〜32 pt の 1 pt 刻みと 10.5 pt。ツールパスが空の候補は DiffTool / MergeTool の RadioButton を disable にする。
-- YAML には任意の `fontSize`、`programs` map (`git`、`gitk`、`winmerge`、`meld`、`p4merge` のフルパス)、`diffTool`、`mergeTool`、`removeMergeMessageComments` を保存する。マージ処理が追加された際にコメント行設定を適用する。旧トップレベル `*Path` キーは読み込まない。
+- YAML には任意の `fontSize`、`programs` map (`git`、`gitk`、`WinMergeU`、`meld`、`p4merge` のフルパス)、`diffTool` (`winmerge` / `meld` / `p4merge`)、`mergeTool`、`removeMergeMessageComments` を保存する。マージ処理が追加された際にコメント行設定を適用する。旧トップレベル `*Path` キーは読み込まない。
 - `AppConfig.load()` は `programs` の null / 未設定値を Unix 系では `which`、Windows では `where.exe` で検索する。最初の有効なフルパスを採用し、見つからない場合は空文字列にする。明示的な空文字列は保持する。
 - DiffTool / MergeTool に保存選択がなく、有効な候補がある場合は左端の有効候補を初期選択する。`removeMergeMessageComments` が未設定の場合は true とする。
 - `git` が未設定なら起動時に FileChooser で実行ファイルを選択させる。Cancel 時はエラーを表示して終了する。MainWindow の全 Git コマンドと CommitDialog の hook 検証は設定済み `programs.git` を実行する。
