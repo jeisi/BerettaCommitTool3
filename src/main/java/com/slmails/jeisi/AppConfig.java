@@ -168,22 +168,33 @@ final public class AppConfig {
         List<Path> candidates = new ArrayList<>();
         Path installRelativePath = "git".equals(program) || "gitk".equals(program)
                 ? Path.of(directory, "cmd", executable) : Path.of(directory, executable);
-        addProgramFilesCandidate(candidates, environment.get("ProgramFiles"), installRelativePath);
-        addProgramFilesCandidate(candidates, environment.get("ProgramFiles(x86)"), installRelativePath);
+        String programFiles = getEnvironmentIgnoreCase(environment, "ProgramFiles");
+        addProgramFilesCandidate(candidates, programFiles, installRelativePath);
+        addProgramFilesCandidate(candidates, getEnvironmentIgnoreCase(environment, "ProgramFiles(x86)"), installRelativePath);
+        if (programFiles != null && !programFiles.isBlank()) {
+            addProgramFilesCandidate(candidates, programFiles + " (x86)", installRelativePath);
+        }
         if ("git".equals(program) || "gitk".equals(program)) {
-            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+            candidates = appendCandidate(candidates, getEnvironmentIgnoreCase(environment, "LOCALAPPDATA"),
                     Path.of("Programs", "Git", "cmd", executable));
         } else if ("WinMergeU".equals(program)) {
-            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+            candidates = appendCandidate(candidates, getEnvironmentIgnoreCase(environment, "LOCALAPPDATA"),
                     Path.of("Programs", "WinMerge", executable));
         } else if ("meld".equals(program)) {
-            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+            candidates = appendCandidate(candidates, getEnvironmentIgnoreCase(environment, "LOCALAPPDATA"),
                     Path.of("Programs", "Meld", executable));
         } else if ("p4merge".equals(program)) {
-            candidates = appendCandidate(candidates, environment.get("SystemDrive"),
+            candidates = appendCandidate(candidates, getEnvironmentIgnoreCase(environment, "SystemDrive"),
                     Path.of("Perforce", executable));
         }
         return List.copyOf(candidates);
+    }
+
+    private static String getEnvironmentIgnoreCase(Map<String, String> environment, String name) {
+        return environment.entrySet().stream()
+                .filter(entry -> entry.getKey().equalsIgnoreCase(name))
+                .map(Map.Entry::getValue)
+                .findFirst().orElse(null);
     }
 
     private static void addProgramFilesCandidate(List<Path> candidates, String root, Path relativePath) {
