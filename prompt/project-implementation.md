@@ -57,8 +57,9 @@
 - 未チェックのリポジトリの結果も取得してキャッシュし、チェック時に表示できるようにする。取得完了後はチェック済みリポジトリの表示を更新する。
 - リポジトリ一覧を更新したら Status キャッシュを無効化し、次回 Status 表示時に再取得する。取得完了後のテーブル更新は Status タブがアクティブな場合に行う。
 - `+` と `-` は選択が1行なら対象ファイルを1件指定して、それぞれ `git add -- {file}`、`git restore --staged -- {file}` を実行する。複数行ならリポジトリごとにまとめて一つのコマンドを実行し、ProgressWindow にリポジトリごとの ProgressModel を表示する。複数行処理では Cancel を無効にする。
+- `diff -c` Button は `diff` Button の左側に置き、ToolTip を `git diff --cached <selected file>` とする。DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `M` または `A` の場合に表示する。Status Menu の `git diff --cached <selected file>` は Button が表示される場合に有効とし、どちらも `diffCachedSelectedStatus()` を呼ぶ。
 - `diff` Button は DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `U` 以外、Y が `M` または `D` の場合に表示する。Status Menu の `git diff <selected file>` は Button が表示される場合に有効とし、どちらも `diffSelectedStatus()` を呼ぶ。
-- diff は対象リポジトリで `git difftool -y --tool=<tool> -- {file}` を実行する。meld / p4merge は一時 `difftool.<tool>.path` 設定に保存済みフルパスを渡す。Windows の WinMergeU は Git tool 名 `winmerge` と一時 `difftool.winmerge.cmd` 設定で `-e -ub -dl / -dr` オプションを渡す。
+- diff は対象リポジトリで daemon Thread から `git difftool -y [--cached] --tool=<tool> -- {file}` を実行する。通常 diff と cached diff は選択検証とコマンド実行を共通化する。meld / p4merge は一時 `difftool.<tool>.path` 設定に保存済みフルパスを渡す。Windows の WinMergeU は Git tool 名 `winmerge` と一時 `difftool.winmerge.cmd` 設定で `-e -ub -dl / -dr` オプションを渡す。
 - 複数 add は `git add -v -- {files...}` の出力行ごとに進捗を更新する。複数 restore は `git restore --staged --progress -- {files...}` の progress 出力を使う。各リポジトリの Git 操作完了後、そのリポジトリの全対象ファイルを一度の `git status -s --untracked-files=all -- {files...}` で更新する。
 - status 出力に対象ファイルがあれば既存 `StatusInfo` の X/Y/File を更新し、出力にない clean ファイルは cache と表示中の TableView から削除する。既存行の並び順は維持し、Repository 列の件数表示も更新する。
 - add MenuItem は全選択行の Y が `M`, `D`, `?`, `!` の場合に有効、restore MenuItem は全選択行の X が `M`, `A`, `D` の場合に有効とする。各ボタンと MenuItem は Status タブ外では無効または非表示にする。

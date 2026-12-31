@@ -81,10 +81,12 @@ public class MainWindowController {
     @FXML private MenuItem addStatusMenuItem;
     @FXML private MenuItem restoreStatusMenuItem;
     @FXML private MenuItem diffStatusMenuItem;
+    @FXML private MenuItem diffCachedStatusMenuItem;
     @FXML private Tab StatusPane;
     @FXML private Button addStatusButton;
     @FXML private Button restoreStatusButton;
     @FXML private Button diffStatusButton;
+    @FXML private Button diffCachedStatusButton;
     @FXML private TableView<StatusInfo> statusTable;
     @FXML private TableColumn<StatusInfo, String> statusXColumn;
     @FXML private TableColumn<StatusInfo, String> statusYColumn;
@@ -176,6 +178,7 @@ public class MainWindowController {
         addStatusButton.managedProperty().bind(addStatusButton.visibleProperty());
         restoreStatusButton.managedProperty().bind(restoreStatusButton.visibleProperty());
         diffStatusButton.managedProperty().bind(diffStatusButton.visibleProperty());
+        diffCachedStatusButton.managedProperty().bind(diffCachedStatusButton.visibleProperty());
         updateStatusActionButtons();
 
         detailsTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
@@ -427,7 +430,8 @@ public class MainWindowController {
     }
 
     private void updateStatusActionButtons() {
-        if (addStatusButton == null || restoreStatusButton == null || diffStatusButton == null) return;
+        if (addStatusButton == null || restoreStatusButton == null || diffStatusButton == null
+                || diffCachedStatusButton == null) return;
         boolean statusTabActive = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane;
         List<StatusInfo> selected = statusTable.getSelectionModel().getSelectedItems();
         boolean hasSelection = statusTabActive && !selected.isEmpty();
@@ -436,12 +440,16 @@ public class MainWindowController {
         boolean canRestore = hasSelection && selected.stream()
                 .allMatch(item -> item != null && RESTORABLE_STATUS_X.contains(item.getX()));
         boolean canDiff = canDiffSelectedStatus(statusTabActive, selected, appConfig.getPreferences().diffTool());
+        boolean canDiffCached = canDiffCachedSelectedStatus(
+                statusTabActive, selected, appConfig.getPreferences().diffTool());
         addStatusButton.setVisible(canAdd);
         restoreStatusButton.setVisible(canRestore);
         diffStatusButton.setVisible(canDiff);
+        diffCachedStatusButton.setVisible(canDiffCached);
         addStatusMenuItem.setDisable(!canAdd);
         restoreStatusMenuItem.setDisable(!canRestore);
         diffStatusMenuItem.setDisable(!canDiff);
+        diffCachedStatusMenuItem.setDisable(!canDiffCached);
         refreshStatusMenuItem.setDisable(!statusTabActive);
     }
 
@@ -451,6 +459,13 @@ public class MainWindowController {
         StatusInfo status = selected.get(0);
         if (status == null || status.getX() == 'U') return false;
         return status.getY() == 'M' || status.getY() == 'D';
+    }
+
+    static boolean canDiffCachedSelectedStatus(boolean statusTabActive, List<StatusInfo> selected, String diffTool) {
+        if (diffTool == null || diffTool.isBlank()) return false;
+        if (!statusTabActive || selected == null || selected.size() != 1) return false;
+        StatusInfo status = selected.get(0);
+        return status != null && (status.getX() == 'M' || status.getX() == 'A');
     }
 
     private TableCell<StatusInfo, String> centeredStatusCell() {
@@ -476,10 +491,22 @@ public class MainWindowController {
 
     @FXML
     private void diffSelectedStatus() {
+        runSelectedStatusDiff(false);
+    }
+
+    @FXML
+    private void diffCachedSelectedStatus() {
+        runSelectedStatusDiff(true);
+    }
+
+    private void runSelectedStatusDiff(boolean cached) {
         List<StatusInfo> selected = List.copyOf(statusTable.getSelectionModel().getSelectedItems());
         String diffTool = appConfig.getPreferences().diffTool();
-        if (!canDiffSelectedStatus(detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane,
-                selected, diffTool)) return;
+        boolean statusTabActive = detailsTabPane.getSelectionModel().getSelectedItem() == StatusPane;
+        boolean eligible = cached
+                ? canDiffCachedSelectedStatus(statusTabActive, selected, diffTool)
+                : canDiffSelectedStatus(statusTabActive, selected, diffTool);
+        if (!eligible) return;
 
         StatusInfo status = selected.get(0);
         String repositoryName = status.getRepository();
@@ -509,11 +536,15 @@ public class MainWindowController {
             command.add("-c");
             command.add("difftool.winmerge.cmd=" + winMergeCommand);
             environment = Map.of("WINMERGEU", configuredToolPath);
-            command.addAll(List.of("difftool", "-y", "--tool=winmerge", "--", status.getFile()));
+            command.addAll(List.of("difftool", "-y"));
+            if (cached) command.add("--cached");
+            command.addAll(List.of("--tool=winmerge", "--", status.getFile()));
         } else if ("meld".equals(diffTool) || "p4merge".equals(diffTool)) {
             command.add("-c");
             command.add("difftool." + diffTool + ".path=" + configuredToolPath);
-            command.addAll(List.of("difftool", "-y", "--tool=" + diffTool, "--", status.getFile()));
+            command.addAll(List.of("difftool", "-y"));
+            if (cached) command.add("--cached");
+            command.addAll(List.of("--tool=" + diffTool, "--", status.getFile()));
         } else {
             showMessage("Unsupported DiffTool", diffTool);
             return;
