@@ -137,7 +137,7 @@
 - MenuBar の `Tool` メニューに `Preferences ...` を置く。Preference Dialog では Font サイズ、`git` / `gitk` / `WinMergeU` / `meld` / `p4merge` のパス、DiffTool と MergeTool の選択、マージ時のデフォルトコミットメッセージのコメント行を外す設定を編集する。OK で保存し Cancel では破棄する。
 - Font サイズの未設定時はアプリ既定のサイズを使う。選択肢は 8〜32 pt の 1 pt 刻みと 10.5 pt。ツールパスが空の候補は DiffTool / MergeTool の RadioButton を disable にする。
 - YAML には任意の `fontSize`、`programs` map (`git`、`gitk`、`WinMergeU`、`meld`、`p4merge` のフルパス)、`diffTool` (`winmerge` / `meld` / `p4merge`)、`mergeTool`、`removeMergeMessageComments` を保存する。マージ処理が追加された際にコメント行設定を適用する。旧トップレベル `*Path` キーは読み込まない。
-- `AppConfig.load()` は `programs` の null / 未設定値を Unix 系では `which`、Windows では `where.exe` で検索する。最初の有効なフルパスを採用し、見つからない場合は空文字列にする。明示的な空文字列は保持する。
+- `AppConfig.load()` は `programs` の null / 未設定値を Unix 系では `which`、Windows では `where.exe` で検索する。Windows で `where.exe` が見つけられない場合は、`ProgramFiles` / `ProgramFiles(x86)` / `LOCALAPPDATA` / `SystemDrive` から組み立てた対象プログラムごとの標準インストール先を順に検索する。最初の実在ファイルを絶対パスで採用し、見つからない場合は空文字列にする。明示的な空文字列は保持する。
 - DiffTool / MergeTool に保存選択がなく、有効な候補がある場合は左端の有効候補を初期選択する。`removeMergeMessageComments` が未設定の場合は true とする。
 - `git` が未設定なら起動時に FileChooser で実行ファイルを選択させる。Cancel 時はエラーを表示して終了する。MainWindow の全 Git コマンドと CommitDialog の hook 検証は設定済み `programs.git` を実行する。
 - 設定された Font サイズは共通の UI 適用処理を通じて MainWindow、すべての Dialog と Alert、および ProgressWindow のルートに適用する。未設定時はルートの明示サイズを解除し、既定の CSS サイズを使う。

@@ -90,35 +90,120 @@ final public class AppConfig {
 
     private static String findProgram(String program) {
         String osName = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        String lookupCommand = osName.contains("win") ? "where.exe" : "which";
+        boolean windows = osName.contains("win");
+        String lookupCommand = windows ? "where.exe" : "which";
         Process process = null;
+        String output = "";
         try {
             process = new ProcessBuilder(lookupCommand, program).redirectErrorStream(true).start();
-            if (!process.waitFor(3, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                return "";
-            }
-            if (process.exitValue() != 0) return "";
-            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            for (String line : output.split("\\R")) {
-                if (line.isBlank()) continue;
-                try {
-                    Path candidate = Path.of(line.trim()).toAbsolutePath().normalize();
-                    if (Files.isRegularFile(candidate)
-                            && (osName.contains("win") || Files.isExecutable(candidate))) {
-                        return candidate.toString();
-                    }
-                } catch (RuntimeException ignored) {
-                    // Ignore non-path output and consider the next result.
+            if (process.waitFor(3, TimeUnit.SECONDS)) {
+                if (process.exitValue() == 0) {
+                    output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
                 }
+            } else {
+                process.destroyForcibly();
             }
         } catch (IOException ignored) {
-            return "";
+            // Fall back to known Windows install locations when where.exe is unavailable.
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            return "";
         } finally {
             if (process != null && process.isAlive()) process.destroyForcibly();
+        }
+        return resolveProgramPath(output, program, windows, System.getenv());
+    }
+
+    static String resolveProgramPath(String lookupOutput, String program, boolean windows,
+                                     Map<String, String> environment) {
+        String pathFromLookup = firstValidPath(lookupOutput, windows);
+        if (!pathFromLookup.isEmpty()) return pathFromLookup;
+        return windows ? firstExistingProgramCandidate(windowsProgramCandidates(program, environment)) : "";
+    }
+
+    static String firstValidPath(String output, boolean windows) {
+        if (output == null || output.isBlank()) return "";
+        for (String line : output.split("\\R")) {
+            if (line.isBlank()) continue;
+            try {
+                Path candidate = Path.of(line.trim()).toAbsolutePath().normalize();
+                if (Files.isRegularFile(candidate) && (windows || Files.isExecutable(candidate))) {
+                    return candidate.toString();
+                }
+            } catch (RuntimeException ignored) {
+                // Ignore non-path output and consider the next result.
+            }
+        }
+        return "";
+    }
+
+    static List<Path> windowsProgramCandidates(String program, Map<String, String> environment) {
+        String executable;
+        String directory;
+        switch (program) {
+            case "git" -> {
+                directory = "Git";
+                executable = "git.exe";
+            }
+            case "gitk" -> {
+                directory = "Git";
+                executable = "gitk.exe";
+            }
+            case "WinMergeU" -> {
+                directory = "WinMerge";
+                executable = "WinMergeU.exe";
+            }
+            case "meld" -> {
+                directory = "Meld";
+                executable = "Meld.exe";
+            }
+            case "p4merge" -> {
+                directory = "Perforce";
+                executable = "p4merge.exe";
+            }
+            default -> {
+                return List.of();
+            }
+        }
+
+        List<Path> candidates = new ArrayList<>();
+        Path installRelativePath = "git".equals(program) || "gitk".equals(program)
+                ? Path.of(directory, "cmd", executable) : Path.of(directory, executable);
+        addProgramFilesCandidate(candidates, environment.get("ProgramFiles"), installRelativePath);
+        addProgramFilesCandidate(candidates, environment.get("ProgramFiles(x86)"), installRelativePath);
+        if ("git".equals(program) || "gitk".equals(program)) {
+            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+                    Path.of("Programs", "Git", "cmd", executable));
+        } else if ("WinMergeU".equals(program)) {
+            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+                    Path.of("Programs", "WinMerge", executable));
+        } else if ("meld".equals(program)) {
+            candidates = appendCandidate(candidates, environment.get("LOCALAPPDATA"),
+                    Path.of("Programs", "Meld", executable));
+        } else if ("p4merge".equals(program)) {
+            candidates = appendCandidate(candidates, environment.get("SystemDrive"),
+                    Path.of("Perforce", executable));
+        }
+        return List.copyOf(candidates);
+    }
+
+    private static void addProgramFilesCandidate(List<Path> candidates, String root, Path relativePath) {
+        appendCandidate(candidates, root, relativePath);
+    }
+
+    private static List<Path> appendCandidate(List<Path> candidates, String root, Path relativePath) {
+        if (root == null || root.isBlank()) return candidates;
+        try {
+            Path candidate = Path.of(root).resolve(relativePath).toAbsolutePath().normalize();
+            if (!candidates.contains(candidate)) candidates.add(candidate);
+        } catch (RuntimeException ignored) {
+            // Ignore malformed environment paths.
+        }
+        return candidates;
+    }
+
+    static String firstExistingProgramCandidate(List<Path> candidates) {
+        for (Path candidate : candidates) {
+            if (Files.isRegularFile(candidate)) return candidate.toString();
         }
         return "";
     }
