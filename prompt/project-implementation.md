@@ -56,8 +56,8 @@
 - Status タブ用のチェック状態が true のリポジトリの結果を `statusTable` に統合表示する。チェック状態を切り替えたら Status タブがアクティブな場合に表示を即時更新する。非アクティブな場合は、タブがアクティブになった時に表示を更新する。`statusTable` は複数行選択を可能にする。
 - 未チェックのリポジトリの結果も取得してキャッシュし、チェック時に表示できるようにする。取得完了後はチェック済みリポジトリの表示を更新する。
 - リポジトリ一覧を更新したら Status キャッシュを無効化し、次回 Status 表示時に再取得する。取得完了後のテーブル更新は Status タブがアクティブな場合に行う。
-- `+` と `-` は選択が1行なら対象ファイルを1件指定して、それぞれ `git add -- {file}`、`git restore --staged -- {file}` を実行する。複数行ならリポジトリごとにまとめて一つのコマンドを実行し、ProgressWindow にリポジトリごとの ProgressModel を表示する。複数行処理では Cancel を無効にする。
-- `diff -c` Button は `diff` Button の左側に置き、ToolTip を `git diff --cached <selected file>` とする。DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `M` または `A` の場合に表示する。Status Menu の `git diff --cached <selected file>` は Button が表示される場合に有効とし、どちらも `diffCachedSelectedStatus()` を呼ぶ。
+- Status ToolBar のステージ操作は `-` Button を `+` Button の左に置く。`-` は選択が1行なら対象ファイルを1件指定して `git restore --staged -- {file}`、`+` は `git add -- {file}` を実行する。複数行ならリポジトリごとにまとめて一つのコマンドを実行し、ProgressWindow にリポジトリごとの ProgressModel を表示する。複数行処理では Cancel を無効にする。
+- `diff -c` Button は `diff` Button の左側に置き、ToolTip を `git diff --cached <selected file>` とする。Status Menu の `git diff --cached <selected file>` MenuItem は `Shift+Alt+D` accelerator を持つ。DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `M` または `A` の場合に表示する。MenuItem は Button が表示される場合に有効とし、どちらも `diffCachedSelectedStatus()` を呼ぶ。
 - `diff` Button は DiffTool (`winmerge` / `meld` / `p4merge`) が選択済みで Status 行が1行だけ選択され、X が `U` 以外、Y が `M` または `D` の場合に表示する。Status Menu の `git diff <selected file>` は Button が表示される場合に有効とし、どちらも `diffSelectedStatus()` を呼ぶ。
 - diff は対象リポジトリで daemon Thread から `git difftool -y [--cached] --tool=<tool> -- {file}` を実行する。通常 diff と cached diff は選択検証とコマンド実行を共通化する。meld / p4merge は一時 `difftool.<tool>.path` 設定に保存済みフルパスを渡す。Windows の WinMergeU は Git tool 名 `winmerge` と一時 `difftool.winmerge.cmd` 設定で `-e -ub -dl / -dr` オプションを渡す。
 - 複数 add は `git add -v -- {files...}` の出力行ごとに進捗を更新する。複数 restore は `git restore --staged --progress -- {files...}` の progress 出力を使う。各リポジトリの Git 操作完了後、そのリポジトリの全対象ファイルを一度の `git status -s --untracked-files=all -- {files...}` で更新する。
