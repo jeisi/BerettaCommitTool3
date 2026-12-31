@@ -27,7 +27,7 @@ import java.util.Objects;
 
 public final class ProgressWindow extends Stage {
     public static final String WINDOW_NAME = "ProgressWindow";
-    private static final long MINIMUM_DISPLAY_NANOS = 1_000_000_000L;
+    private static final long MINIMUM_DISPLAY_NANOS = 300_000_000L;
 
     private final AppConfig appConfig;
     private final ListView<ProgressModel> listView = new ListView<>();
