@@ -38,6 +38,15 @@ public class App extends Application {
             }
             appConfig.setProgramPath("git", selectedGit.getAbsolutePath());
         }
+        try {
+            GitDifftoolConfig.synchronize(appConfig);
+        } catch (IOException exception) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Unable to configure Git difftool");
+            alert.setHeaderText(null);
+            alert.setContentText(exception.getMessage());
+            alert.showAndWait();
+        }
 
         FXMLLoader loader = new FXMLLoader(App.class.getResource("/com/slmails/jeisi/main-window.fxml"));
         loader.setControllerFactory(type -> {

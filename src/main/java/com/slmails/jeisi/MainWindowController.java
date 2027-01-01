@@ -218,6 +218,11 @@ public class MainWindowController {
                 UiFontSize.apply(alert.getDialogPane(), appConfig);
                 alert.showAndWait();
             }
+            try {
+                GitDifftoolConfig.synchronize(appConfig);
+            } catch (IOException exception) {
+                showMessage("Unable to configure Git difftool", exception.getMessage());
+            }
         });
     }
 
@@ -518,45 +523,24 @@ public class MainWindowController {
             return;
         }
         command.add(gitExecutable);
-        Map<String, String> environment = Map.of();
         String configuredToolPath = appConfig.getProgramPath(AppConfig.programPathKeyForDiffTool(diffTool));
         if (configuredToolPath.isBlank()) {
             showMessage("DiffTool is not configured", "Set a program path for " + diffTool + " in Preferences.");
             return;
         }
-        if ("winmerge".equals(diffTool)) {
-            if (!isWindows()) {
-                showMessage("WinMergeU is unavailable", "WinMergeU is supported only on Windows.");
-                return;
-            }
-            String winMergeCommand = "\"$WINMERGEU\" -e -ub -dl \"Base - $LOCAL\" "
-                    + "-dr \"Mine - $REMOTE\" \"$LOCAL\" \"$REMOTE\"";
-            command.add("-c");
-            command.add("difftool.winmerge.path=" + configuredToolPath);
-            command.add("-c");
-            command.add("difftool.winmerge.cmd=" + winMergeCommand);
-            environment = Map.of("WINMERGEU", configuredToolPath);
-            command.addAll(List.of("difftool", "-y"));
-            if (cached) command.add("--cached");
-            command.addAll(List.of("--tool=winmerge", "--", status.getFile()));
-        } else if ("meld".equals(diffTool) || "p4merge".equals(diffTool)) {
-            command.add("-c");
-            command.add("difftool." + diffTool + ".path=" + configuredToolPath);
-            command.addAll(List.of("difftool", "-y"));
-            if (cached) command.add("--cached");
-            command.addAll(List.of("--tool=" + diffTool, "--", status.getFile()));
-        } else {
+        if (!AppConfig.DIFF_MERGE_PROGRAM_NAMES.contains(diffTool)) {
             showMessage("Unsupported DiffTool", diffTool);
             return;
         }
+        command.addAll(List.of("difftool", "-y"));
+        if (cached) command.add("--cached");
+        command.addAll(List.of("--tool=" + diffTool, "--", status.getFile()));
 
-        Map<String, String> processEnvironment = environment;
         Thread diffThread = new Thread(() -> {
             try {
                 ProcessBuilder processBuilder = new ProcessBuilder(command)
                         .directory(directory.toFile())
                         .redirectErrorStream(true);
-                processBuilder.environment().putAll(processEnvironment);
                 Process process = processBuilder.start();
                 String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
                 int exitCode = process.waitFor();
@@ -573,10 +557,6 @@ public class MainWindowController {
         }, "git-difftool-" + repositoryName);
         diffThread.setDaemon(true);
         diffThread.start();
-    }
-
-    private static boolean isWindows() {
-        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
     }
 
     private void runSelectedStatusOperation(StatusOperation operation) {
